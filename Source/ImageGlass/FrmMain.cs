@@ -63,6 +63,8 @@ public partial class FrmMain : ThemedForm
         using var memoryPhase = MemoryProbe.Begin("ui.construct");
         InitializeComponent();
         InitializePhotoSessions();
+        PicMain.OffloadedImageRequested += QueueOffloadedViewAction;
+        Disposed += (_, _) => _minimizedReloadCancellation?.Cancel();
         InitializeToolbarContext();
         Disposed += (_, _) => SetOwnedDisplayedPhoto(null);
 
@@ -1052,7 +1054,8 @@ public partial class FrmMain : ThemedForm
         catch (OperationCanceledException)
         {
             Local.Images.CancelLoading(imageIndex);
-            PicMain.DisposeImageResources();
+            // A canceled request doesn't own the displayed image. A later request or
+            // explicit unload will exchange it on the UI thread.
 
             var imgFilePath = string.IsNullOrEmpty(filePath)
                 ? Local.Images.GetFilePath(Local.CurrentIndex)
@@ -1179,7 +1182,7 @@ public partial class FrmMain : ThemedForm
 
     private void HandleImageProgress_Loading(ImageLoadingEventArgs e)
     {
-        _photoSessionEndpoint?.Update(_sessionPhotoPath, isLoading: true);
+        _minimizedReloadCancellation?.Cancel();
         Local.IsImageError = false;
 
         PicMain.ShowMotionButton = false;

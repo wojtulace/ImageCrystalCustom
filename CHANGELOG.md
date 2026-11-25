@@ -2,6 +2,13 @@
 
 ImageCrystal has independent release numbers. Upstream ImageGlass releases are not ImageCrystal releases.
 
+## 9.9.0 — lower memory on minimize
+
+- Retain the visible part of an eligible large JPEG or PNG on minimize and release its full CPU image, GPU texture, and decoded neighbour cache. Zoomed and panned windows qualify.
+- Restore the saved view immediately. Reload the original in the background on the first zoom, pan, or full-pixel action, then apply the input from the saved position. Offloading runs on minimize with no inactivity timer or polling.
+- Read session paths from same-user shared memory. A stalled or minimized viewer can be included without answering a request or reloading the photo. Update the path when a photo is displayed, renamed, or unloaded.
+- Verify JPEG and PNG offloading, view restoration, first-input replay, and cross-process session capture in the smoke suite.
+
 ## 9.8.0 — photo sessions
 
 - Add **Save photo session** to the photo context menu above Exit and to File. Save all open ImageCrystal photos as Windows shortcuts under `%USERPROFILE%\Documents\ImageCrystal Sessions`.

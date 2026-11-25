@@ -545,6 +545,7 @@ public partial class FrmMain
     /// <param name="mode"><see cref="ZoomMode"/> value in string</param>
     public void IG_SetZoomMode(string mode)
     {
+        if (PicMain.IsImageOffloaded && DeferUntilFullImage(() => IG_SetZoomMode(mode))) return;
         Config.ZoomMode = BHelper.ParseEnum<ZoomMode>(mode);
         PicMain.ZoomMode = Config.ZoomMode;
 
@@ -568,6 +569,7 @@ public partial class FrmMain
     /// </summary>
     public void IG_AutoSetActualSize()
     {
+        if (PicMain.IsImageOffloaded && DeferUntilFullImage(IG_AutoSetActualSize)) return;
         if (PicMain.ZoomFactor < 1)
         {
             IG_SetZoom(1);
@@ -1008,6 +1010,7 @@ public partial class FrmMain
 
     public async Task PrintAsync()
     {
+        if (!await EnsureFullImageAsync()) return;
         // image error
         if (PicMain.Source == ImageSource.Null)
         {
@@ -1284,6 +1287,7 @@ public partial class FrmMain
 
     public async Task CopyImageDataAsync()
     {
+        if (!await EnsureFullImageAsync()) return;
         if (PicMain.Source == ImageSource.Null) return;
 
         var bitmap = PicMain.GetRenderedBitmap();
@@ -2913,6 +2917,7 @@ public partial class FrmMain
     /// <param name="options"></param>
     public void IG_FlipImage(FlipOptions options)
     {
+        if (PicMain.IsImageOffloaded && DeferUntilFullImage(() => IG_FlipImage(options))) return;
         if (PicMain.Source == ImageSource.Null || Local.IsBusy) return;
 
         // update flip changes
@@ -2958,6 +2963,7 @@ public partial class FrmMain
     /// </summary>
     public void IG_Rotate(RotateOption option)
     {
+        if (PicMain.IsImageOffloaded && DeferUntilFullImage(() => IG_Rotate(option))) return;
         if (PicMain.Source == ImageSource.Null || Local.IsBusy) return;
 
         var degree = option == RotateOption.Left ? -90 : 90;
@@ -2988,6 +2994,7 @@ public partial class FrmMain
     /// </summary>
     public void IG_InvertColors()
     {
+        if (PicMain.IsImageOffloaded && DeferUntilFullImage(IG_InvertColors)) return;
         if (PicMain.Source == ImageSource.Null || Local.IsBusy) return;
 
         // invert image colors
@@ -3032,6 +3039,7 @@ public partial class FrmMain
     /// <param name="selectionOnly">Only get the selected area</param>
     public async Task<WicBitmapSource?> GetCurrentImageDataAsync(bool selectionOnly = false)
     {
+        if (!await EnsureFullImageAsync()) return null;
         if (PicMain.Source == ImageSource.Null) return null;
         if (selectionOnly && PicMain.SourceSelection.IsEmpty) return null;
 
@@ -3130,6 +3138,7 @@ public partial class FrmMain
     /// </summary>
     public bool IG_ToggleCropTool(bool? visible = null)
     {
+        if (PicMain.IsImageOffloaded && DeferUntilFullImage(() => IG_ToggleCropTool(visible))) return false;
         visible ??= MnuCropTool.Checked;
 
         // update menu item state
@@ -3161,6 +3170,7 @@ public partial class FrmMain
     /// </summary>
     public bool IG_ToggleColorPicker(bool? visible = null)
     {
+        if (PicMain.IsImageOffloaded && DeferUntilFullImage(() => IG_ToggleColorPicker(visible))) return false;
         visible ??= MnuColorPicker.Checked;
 
         // update menu item state
@@ -3339,6 +3349,7 @@ public partial class FrmMain
     /// </summary>
     public void IG_OpenResizeTool()
     {
+        if (PicMain.IsImageOffloaded && DeferUntilFullImage(IG_OpenResizeTool)) return;
         if (Local.IsBusy) return;
 
 
@@ -3482,6 +3493,7 @@ public partial class FrmMain
     /// </param>
     public void IG_SetImageColorChannels(string? colors = null)
     {
+        if (PicMain.IsImageOffloaded && DeferUntilFullImage(() => IG_SetImageColorChannels(colors))) return;
         var channels = Local.ImageChannels;
 
         if (!string.IsNullOrWhiteSpace(colors))

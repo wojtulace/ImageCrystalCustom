@@ -1,4 +1,4 @@
-# ImageCrystal 9.8
+# ImageCrystal 9.9
 
 <img src="Source/Components/ImageGlass.UI/Resources/DefaultLogo.png" alt="ImageCrystal crystal logo" width="96" />
 
@@ -6,7 +6,7 @@
 
 ImageCrystal is an independent Windows image viewer forked from [ImageGlass 9.6.1.807](https://github.com/d2phap/ImageGlass/releases/tag/9.6.1.807), before the Avalonia rewrite. It keeps the familiar WinForms interface, Direct2D rendering, ImageMagick decoding, ICC color management and high-quality bicubic zoom, while reducing unnecessary memory allocations and background work.
 
-The goal is a dependable Windows viewer with predictable resource use. This is a separate project maintained by **xenon**, not an official ImageGlass release. Version 9.8 continues our v9-based line and does not imply upstream endorsement.
+ImageCrystal is maintained by **xenon**. Version 9.9 continues the v9-based line with a focus on predictable resource use.
 
 ## Download and run
 
@@ -18,13 +18,17 @@ Get the portable Windows x64 ZIP from [ImageCrystal Releases](https://github.com
 - Optional language packs are supplied in `Language/`; English is built in. Some translations may still use upstream terminology.
 - Update checking has been removed. Install new versions manually from this repository's releases.
 
-## Save a photo session (new in 9.8)
+## Save a photo session
 
 Right-click a photo and choose **Save photo session**, just above **Exit**. The same action is available under **File**. It saves shortcuts for the photos currently displayed across your open ImageCrystal windows, including minimized windows, without copying the images.
 
 Sessions go to `%USERPROFILE%\Documents\ImageCrystal Sessions\yyyy-MM-dd HH-mm-ss - N Photos\`, with a sorted `0 - paths.txt` manifest. Duplicate paths are included once; colliding shortcut/session names receive numbered suffixes. Missing files and capture/shortcut failures have separate reports.
 
-This native feature needs no PowerShell. Restart older ImageCrystal windows with 9.8 to include them. Empty windows, unsaved clipboard images and still-loading images are excluded; unavailable or loading windows are reported. See [the session guide](docs/PHOTO-SESSIONS.md).
+In 9.9, each window records its last displayed photo so saving can read it even if the window is temporarily stalled. Use 9.9 in all windows you want to include. See [the session guide](docs/PHOTO-SESSIONS.md).
+
+## Lower memory when minimized
+
+Minimizing an eligible large, static JPEG or PNG saves the visible region and releases the full-resolution CPU and GPU image buffers. This also applies to zoomed and panned views. Restoring the window shows the saved view. The first zoom, pan, or action that needs the original pixels reloads the full image in the background and may take longer. There is no inactivity timer or polling. Offloaded photos still appear in session saves.
 
 ## Improvements since ImageGlass v9
 
@@ -65,9 +69,9 @@ See [CHANGELOG.md](CHANGELOG.md) for the complete change list and [TESTING.md](T
 
 ## What remains unchanged
 
-ImageMagick, WinForms, WIC and Direct2D remain central to the app. Full-resolution CPU storage and GPU textures are retained for responsive zoom and panning. A small compressed JPEG can therefore still require much more RAM and VRAM than its file size.
+ImageMagick, WinForms, WIC and Direct2D remain central to the app. The interactive view uses full-resolution CPU storage and GPU textures for responsive zoom and panning. A small compressed JPEG can therefore still require much more RAM and VRAM than its file size.
 
-This release does not add viewport-only decoding, a shared process for all windows, GPU eviction, a new HDR pipeline, Avalonia or a gallery redesign. OpenCL is unchanged. Some v9 limitations remain, including automatic monitor-profile changes when moving between displays and the multipage TIFF issue in [TESTING.md](TESTING.md).
+Some v9 limitations remain, including automatic monitor-profile changes when moving between displays and the multipage TIFF issue in [TESTING.md](TESTING.md).
 
 Observed memory improvements concern specific workloads and our earlier prototypes, not a universal percentage against upstream. Small loading changes have not demonstrated a consistent empty-startup or large-JPEG speedup.
 

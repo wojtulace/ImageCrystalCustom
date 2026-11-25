@@ -18,6 +18,7 @@
     <Reference Include="ImageGlass.Settings"><HintPath>$(AppBuild)/ImageGlass.Settings.dll</HintPath></Reference>
     <Reference Include="ImageGlass.UI"><HintPath>$(AppBuild)/ImageGlass.UI.dll</HintPath></Reference>
     <Reference Include="ImageGlass.Viewer"><HintPath>$(AppBuild)/ImageGlass.Viewer.dll</HintPath></Reference>
+    <Reference Include="D2Phap.DXControl"><HintPath>$(AppBuild)/D2Phap.DXControl.dll</HintPath></Reference>
     <Reference Include="ImageGlass.Gallery"><HintPath>$(AppBuild)/ImageGlass.Gallery.dll</HintPath></Reference>
     <Reference Include="Magick.NET.Core"><HintPath>$(AppBuild)/Magick.NET.Core.dll</HintPath></Reference>
     <Reference Include="Magick.NET.SystemWindowsMedia"><HintPath>$(AppBuild)/Magick.NET.SystemWindowsMedia.dll</HintPath></Reference>

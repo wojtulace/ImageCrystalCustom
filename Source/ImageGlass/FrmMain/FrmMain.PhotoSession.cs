@@ -3,7 +3,6 @@ using ImageGlass.Base;
 using ImageGlass.Base.Services;
 using ImageGlass.Settings;
 using System.Diagnostics;
-using System.IO;
 
 namespace ImageGlass;
 
@@ -30,6 +29,8 @@ public partial class FrmMain
 
     private void SetSessionPhotoPath(string? path)
     {
+        if (!string.Equals(_sessionPhotoPath, path, StringComparison.OrdinalIgnoreCase))
+            _minimizedReloadCancellation?.Cancel();
         _sessionPhotoPath = path;
         _photoSessionEndpoint?.Update(path);
     }
@@ -50,8 +51,6 @@ public partial class FrmMain
         var key = $"{Name}.{nameof(MnuSavePhotoSession)}";
         try
         {
-            if (_photoSessionEndpoint?.Error != null)
-                throw new IOException(_photoSessionEndpoint.Error);
             var capture = await PhotoSessionEndpoint.CaptureAsync(
                 PhotoSessionEndpoint.GetViewerProcessIds(), token);
             token.ThrowIfCancellationRequested();

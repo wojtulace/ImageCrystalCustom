@@ -1113,6 +1113,7 @@ public partial class ViewerCanvas : DXCanvas
 
         if (reason != DeviceCreatedReason.FirstTime)
         {
+            DXHelper.DisposeD2D1Bitmap(ref _minimizedTexture);
             // dispose checkerboard
             DisposeCheckerboardBrushes();
 
@@ -1655,7 +1656,7 @@ public partial class ViewerCanvas : DXCanvas
     /// </summary>
     protected virtual void CalculateDrawingRegion()
     {
-        if (Source == ImageSource.Null || DrawingArea.IsEmpty) return;
+        if (Source == ImageSource.Null || DrawingArea.IsEmpty || IsImageOffloaded) return;
 
         var zoomX = _zoommedPoint.X;
         var zoomY = _zoommedPoint.Y;
@@ -1743,6 +1744,12 @@ public partial class ViewerCanvas : DXCanvas
     {
         if (UseWebview2) return;
         if (Source == ImageSource.Null) return;
+
+        if (IsImageOffloaded)
+        {
+            DrawMinimizedImage(g);
+            return;
+        }
 
         g.DrawBitmap(_d2dImage, _destRect, _srcRect, (InterpolationMode)CurrentInterpolation);
     }
@@ -2153,6 +2160,11 @@ public partial class ViewerCanvas : DXCanvas
     public void SetZoomFactor(float zoomValue, bool isManualZoom)
     {
         if (_zoomFactor == zoomValue) return;
+        if (IsImageOffloaded)
+        {
+            OffloadedImageRequested?.Invoke(() => SetZoomFactor(zoomValue, isManualZoom));
+            return;
+        }
 
         _zoomFactor = Math.Min(MaxZoom, Math.Max(zoomValue, MinZoom));
         _isManualZoom = isManualZoom;
@@ -2246,6 +2258,12 @@ public partial class ViewerCanvas : DXCanvas
     public void SetZoomMode(ZoomMode? mode = null, bool isManualZoom = false, bool zoomedByResizing = false)
     {
         if (DrawingArea.IsEmpty) return;
+        if (IsImageOffloaded)
+        {
+            if (mode.HasValue && !zoomedByResizing)
+                OffloadedImageRequested?.Invoke(() => SetZoomMode(mode, isManualZoom));
+            return;
+        }
 
 
         // get zoom factor after applying the zoom mode
@@ -2310,6 +2328,20 @@ public partial class ViewerCanvas : DXCanvas
     /// <param name="sources">Source of animation</param>
     public void StartAnimation(AnimationSource sources)
     {
+        if (IsImageOffloaded)
+        {
+            // Replay one step even if the key is released before the decode finishes.
+            OffloadedImageRequested?.Invoke(() =>
+            {
+                if (sources.HasFlag(AnimationSource.ZoomIn)) ZoomIn();
+                if (sources.HasFlag(AnimationSource.ZoomOut)) ZoomOut();
+                if (sources.HasFlag(AnimationSource.PanLeft)) PanLeft();
+                if (sources.HasFlag(AnimationSource.PanRight)) PanRight();
+                if (sources.HasFlag(AnimationSource.PanUp)) PanUp();
+                if (sources.HasFlag(AnimationSource.PanDown)) PanDown();
+            });
+            return;
+        }
         if (UseWebview2)
         {
             StartWeb2Animation(sources);
@@ -2392,6 +2424,11 @@ public partial class ViewerCanvas : DXCanvas
     public bool ZoomToPoint(float factor, PointF? point = null, bool requestRerender = true)
     {
         if (factor >= MaxZoom || factor <= MinZoom) return false;
+        if (IsImageOffloaded)
+        {
+            OffloadedImageRequested?.Invoke(() => ZoomToPoint(factor, point));
+            return false;
+        }
 
         var newZoomFactor = factor;
         var location = point ?? new PointF(-1, -1);
@@ -2477,6 +2514,11 @@ public partial class ViewerCanvas : DXCanvas
     public bool ZoomByDeltaToPoint(float delta, PointF? point = null,
         bool requestRerender = true)
     {
+        if (IsImageOffloaded)
+        {
+            if (delta != 0) OffloadedImageRequested?.Invoke(() => ZoomByDeltaToPoint(delta, point));
+            return false;
+        }
         var newZoomFactor = _zoomFactor;
         var isZoomingByMouseWheel = Math.Abs(delta) == SystemInformation.MouseWheelScrollDelta;
 
@@ -2645,6 +2687,19 @@ public partial class ViewerCanvas : DXCanvas
 
         if (Source == ImageSource.Null) return false;
         if (hDistance == 0 && vDistance == 0) return false;
+        if (IsImageOffloaded)
+        {
+            if (CanPanHorizontal || CanPanVertical)
+            {
+                if (_mouseDownButton != MouseButtons.None)
+                {
+                    var cursor = PointToClient(Cursor.Position);
+                    _panHostToPoint = new Vector2(cursor.X, cursor.Y);
+                }
+                OffloadedImageRequested?.Invoke(() => PanTo(hDistance, vDistance));
+            }
+            return false;
+        }
 
         var loc = PointToClient(Cursor.Position);
 
@@ -3464,6 +3519,7 @@ public partial class ViewerCanvas : DXCanvas
     public void DisposeImageResources()
     {
         using var memoryPhase = MemoryProbe.Begin("viewer.dispose-image-resources");
+        DisposeMinimizedImage();
         Source = ImageSource.Null;
 
         // Cached/main image pixels are borrowed. Preview owners and frame

@@ -1,4 +1,4 @@
-ImageCrystal 9.8.0
+ImageCrystal 9.9.0
 Independent Windows continuation of ImageGlass v9
 
 Upstream: https://github.com/d2phap/ImageGlass
@@ -9,7 +9,7 @@ ImageCrystal: https://github.com/joaopedro241/ImageCrystal
 Original ImageGlass code copyright (C) 2010-2026 DUONG DIEU PHAP
 and the respective contributors. Original notices are retained.
 ImageCrystal modifications and original crystal artwork: 2026, xenon.
-These modifications were made in October 2026; see CHANGELOG.md
+These modifications were made in October and November 2026. See CHANGELOG.md
 and the source history for details.
 
 ImageCrystal is distributed under GNU General Public License version 3.
@@ -25,7 +25,7 @@ are reference records, not new ImageCrystal contribution terms.
 
 ImageGlass's name and original logo are not ImageCrystal branding.
 This is an independent fork, not an official ImageGlass release or
-endorsed by its original author. Version 9.8 is ImageCrystal's version.
+endorsed by its original author. Version 9.9 is ImageCrystal's version.
 
 Distribute the corresponding modified source and build instructions
 with binaries through the same release location, tied to the exact

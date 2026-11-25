@@ -40,6 +40,8 @@ internal static partial class SmokeTests
             TestMislabeledFilesAsync(dir).GetAwaiter().GetResult();
             TestToolbarIcons(dir);
             TestPhotoSessionViewer(dir);
+            TestMinimizedPhoto(dir, ".jpg");
+            TestMinimizedPhoto(dir, ".png");
             TestPhotoSessionsAsync(dir).GetAwaiter().GetResult();
             Console.WriteLine($"SUCCESS: {_checks} checks passed.");
             return 0;

@@ -34,21 +34,16 @@ internal static partial class SmokeTests
         Local.FrmMain = form;
         Local.InitImageList(new[] { first, second });
         Local.Metadata = null;
-        PhotoSessionSnapshot Read()
-        {
-            var task = PhotoSessionEndpoint.ReadAsync(Environment.ProcessId);
-            Pump(task);
-            return task.Result;
-        }
+        string? Read() => PhotoSessionEndpoint.ReadPath(Environment.ProcessId);
         try
         {
             _ = form.Handle;
             Check(form.MnuFile.DropDownItems.Contains(form.MnuSavePhotoSession)
                 && form.MnuSavePhotoSession.Text == "Save photo session", "session action appears in File with its language text");
             Pump(form.ViewNextCancellableAsync(0, filePath: first));
-            Check(Read().Path == first && !Read().IsLoading, "viewer publishes successfully displayed PNG path");
+            Check(Read() == first, "viewer publishes successfully displayed PNG path");
             Pump(form.ViewNextCancellableAsync(0, filePath: second));
-            Check(Read().Path == second && !Read().IsLoading, "viewer publishes replacement PNG rather than original photo");
+            Check(Read() == second, "viewer publishes replacement PNG rather than original photo");
             typeof(FrmMain).GetMethod("MnuContext_Opening", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .Invoke(form, new object[] { form, new System.ComponentModel.CancelEventArgs() });
             var items = form.MnuContext.Items.OfType<System.Windows.Forms.ToolStripMenuItem>().ToArray();
@@ -59,12 +54,12 @@ internal static partial class SmokeTests
             File.Move(second, renamed, overwrite: true);
             typeof(FrmMain).GetMethod("RenameSessionPhotoPath", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .Invoke(form, new object[] { second, renamed });
-            Check(Read().Path == renamed, "viewer session path follows the rename notification");
+            Check(Read() == renamed, "viewer session path follows the rename notification");
             form.IG_Unload();
-            Check(Read().Path == null, "viewer unload clears the exported session path");
+            Check(Read() == null, "viewer unload clears the exported session path");
             using var clipboard = new MagickImage(MagickColors.Green, 10, 10);
             form.LoadClipboardImage(BHelper.ToWicBitmapSource(clipboard));
-            Check(Read().Path == null, "viewer excludes unsaved clipboard pixels from sessions");
+            Check(Read() == null, "viewer excludes unsaved clipboard pixels from sessions");
             FrmMain.ClearClipboardImage();
         }
         finally
@@ -82,7 +77,7 @@ internal static partial class SmokeTests
         string? command;
         while ((command = Console.ReadLine()) != null && command != "EXIT")
         {
-            endpoint.Update(command is "EMPTY" or "LOADING" ? null : command, command == "LOADING");
+            endpoint.Update(command == "EMPTY" ? null : command);
             Console.WriteLine("UPDATED");
         }
         return 0;
@@ -107,16 +102,16 @@ internal static partial class SmokeTests
         using var endpoint = new PhotoSessionEndpoint();
         try
         {
-            Check((await PhotoSessionEndpoint.ReadAsync(Environment.ProcessId)).Path == null,
+            Check(PhotoSessionEndpoint.ReadPath(Environment.ProcessId) == null,
                 "session endpoint excludes empty windows");
             endpoint.Update(first);
-            Check((await PhotoSessionEndpoint.ReadAsync(Environment.ProcessId)).Path == first,
+            Check(PhotoSessionEndpoint.ReadPath(Environment.ProcessId) == first,
                 "session endpoint exposes loaded path");
             endpoint.Update(second);
-            Check((await PhotoSessionEndpoint.ReadAsync(Environment.ProcessId)).Path == second,
+            Check(PhotoSessionEndpoint.ReadPath(Environment.ProcessId) == second,
                 "session endpoint follows replacement rather than launch arguments");
             endpoint.Update(null);
-            Check((await PhotoSessionEndpoint.ReadAsync(Environment.ProcessId)).Path == null,
+            Check(PhotoSessionEndpoint.ReadPath(Environment.ProcessId) == null,
                 "session endpoint clears unloaded or clipboard photos");
 
             var start = new ProcessStartInfo("dotnet")
@@ -145,14 +140,15 @@ internal static partial class SmokeTests
             await UpdateChild(second);
             captured = await PhotoSessionEndpoint.CaptureAsync(new[] { Environment.ProcessId, child.Id });
             Check(captured.Paths.SequenceEqual(new[] { second }), "session removes duplicate paths across windows");
-            await UpdateChild("LOADING");
+            await UpdateChild(first);
+            // The child just waits for its next stdin command. It does not run a capture listener.
             captured = await PhotoSessionEndpoint.CaptureAsync(new[] { Environment.ProcessId, child.Id });
-            Check(captured.Paths.SequenceEqual(new[] { second }) && captured.Warnings.Length == 1,
-                "session reports a still-loading window instead of saving a stale path");
+            Check(captured.Paths.Length == 2 && captured.Warnings.Length == 0,
+                "session captures a second process without requesting a reply");
             var watch = Stopwatch.StartNew();
             captured = await PhotoSessionEndpoint.CaptureAsync(new[] { int.MaxValue });
             Check(captured.Paths.Length == 0 && captured.Warnings.Length == 1 && watch.Elapsed < TimeSpan.FromSeconds(4),
-                "session times out unavailable or old processes and reports incomplete capture");
+                "session detects unavailable processes and reports incomplete capture");
             using (var cancel = new CancellationTokenSource())
             {
                 cancel.Cancel();
@@ -214,9 +210,9 @@ internal static partial class SmokeTests
                 child.Dispose();
             }
             endpoint.Dispose();
-            await endpoint.Completion;
             Directory.Delete(directory, recursive: true);
         }
-        Check(endpoint.Completion.IsCompletedSuccessfully, "session listener stops cleanly on disposal");
+        try { _ = PhotoSessionEndpoint.ReadPath(Environment.ProcessId); Check(false, "disposed record should be unavailable"); }
+        catch (System.ComponentModel.Win32Exception) { Check(true, "session mapping closes cleanly on disposal"); }
     }
 }

@@ -23,14 +23,14 @@ The timestamp uses local time and `yyyy-MM-dd HH-mm-ss`. The count is the number
 
 - `0 - missing-files.txt`: paths retained in the manifest whose files are missing or inaccessible; no shortcut is created for them.
 - `0 - shortcut-errors.txt`: paths for which Windows could not write a shortcut, with the error.
-- `0 - capture-errors.txt`: windows that were unavailable or still loading and could not be captured.
+- `0 - capture-errors.txt`: windows whose photo records could not be read.
 
 The completion dialog shows the number of shortcuts and paths and offers **Open folder**. If nothing has a saved file path, no session folder is created. Unsaved clipboard images and empty/unloaded/error windows are excluded. Photos themselves are never copied, renamed or modified. Shortcuts target the original files, so moving/deleting those files later can break them.
 
 ## Scope and resource use
 
-All participating windows must run ImageCrystal 9.8 or newer with this session protocol. Restart older windows after upgrading; they are reported as unavailable, with no fallback to potentially stale launch arguments. ImageGlass windows are not included. Still-loading windows are reported; wait for loading to finish and save again to include them.
+Use 9.9 or a later compatible version in all participating windows. The shared memory protocol introduced in 9.9 reports older ImageCrystal windows as unavailable. While a replacement loads, the record retains the last displayed photo. A window still loading its first photo has no path to save.
 
-This is a native C# feature and does not invoke PowerShell, WMI or a console process. Each viewer has a same-user local named pipe waiting asynchronously; it exchanges only a small path/status response when a save is requested. There is no periodic polling, image decoding or thumbnail generation. Requests have a one-second timeout and bounded concurrency. Shell shortcut writing uses a temporary STA thread and releases COM objects when finished. A save is a best-effort snapshot across windows, not a simultaneous freeze of them. Saving again from a different window is allowed and creates a separate session; repeated clicks in the same window are ignored until its save finishes.
+Each viewer publishes its path to a small Windows shared memory record restricted to the same user and session. The viewer updates the record when the displayed file changes. Saving reads the latest committed path without asking the other viewer to respond or reload image pixels. No polling or periodic disk writes are needed. Shell shortcut writing uses a temporary STA thread and releases COM objects when finished. Saving again from a different window creates a separate session. Repeated clicks in the same window are ignored until its save finishes.
 
 Sessions contain personal absolute paths. They stay local and are not uploaded automatically. No original organizer config or script is modified or required.

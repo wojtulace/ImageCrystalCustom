@@ -376,6 +376,8 @@ public class IgLang : IDictionary<string, string>
 
             #region File
             { "FrmMain.MnuFile", "File" }, //v7.0
+            { "FrmMain._MinimizedImageChanged", "The original image changed or could not be restored. Use File → Reload to open it again." },
+            { "FrmMain._MinimizedImageRestoreError", "Could not reload the original photo" },
             { "FrmMain.MnuSavePhotoSession", "Save photo session" },
             { "FrmMain.MnuSavePhotoSession._Empty", "No open photos with saved file paths were found. Clipboard images and empty windows are excluded. If other windows could not be captured, restart them with this ImageCrystal version and try again." },
             { "FrmMain.MnuSavePhotoSession._Saved", "Saved {0} shortcuts for {1} photo paths" },
