@@ -2,6 +2,13 @@
 
 ImageCrystal has independent release numbers. Upstream ImageGlass releases are not ImageCrystal releases.
 
+## 9.9.1 — minimize retry and photo session restore
+
+- Retry memory saving when an eligible photo finishes loading in an already minimized window.
+- Add **Settings → Image → Memory → Save memory when minimized**, enabled by default.
+- Add **Settings → General → Photo sessions** to change or reset the session folder.
+- Add **Restore photo session…** beside Save in the context and File menus. Select a dated session folder to reopen photos in new windows. Missing files are reported and skipped.
+
 ## 9.9.0 — lower memory on minimize
 
 - Retain the visible part of an eligible large JPEG or PNG on minimize and release its full CPU image, GPU texture, and decoded neighbour cache. Zoomed and panned windows qualify.

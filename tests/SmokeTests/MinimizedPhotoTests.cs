@@ -14,7 +14,12 @@ using FormWindowState = System.Windows.Forms.FormWindowState;
 
 internal static partial class SmokeTests
 {
-    private static void TestMinimizedPhoto(string fixtures, string extension)
+    private sealed class MinimizeTestViewer : FrmMain
+    {
+        protected override bool ShowWithoutActivation => true;
+    }
+
+    private static void TestMinimizedPhoto(string fixtures, string extension, bool minimizeDuringLoad = false)
     {
         static void WaitUntil(Func<bool> ready)
         {
@@ -29,12 +34,13 @@ internal static partial class SmokeTests
         }
 
         var path = Path.Combine(fixtures, "minimized-photo" + extension);
-        using (var image = new MagickImage("gradient:#e01133-#1133e0", 4000, 6000))
+        using (var image = new MagickImage("gradient:#e01133-#1133e0",
+            minimizeDuringLoad ? 2730u : 4000u, minimizeDuringLoad ? 4096u : 6000u))
         {
             image.Depth = 8;
             image.Write(path);
         }
-        using var form = new FrmMain { Size = new Size(750, 550) };
+        using var form = new MinimizeTestViewer { Size = new Size(750, 550), ShowInTaskbar = false };
         Local.FrmMain = form;
         Local.InitImageList([path]);
         Config.EnableWindowFit = false;
@@ -46,8 +52,44 @@ internal static partial class SmokeTests
         {
             WaitUntil(() => viewer.IsReady);
             var load = form.ViewNextCancellableAsync(0, filePath: path);
+            if (minimizeDuringLoad)
+            {
+                Check(Local.IsBusy && !load.IsCompleted, "minimize overlaps an in-flight photo decode");
+                form.WindowState = FormWindowState.Minimized;
+                WaitUntil(() => load.IsCompleted && viewer.IsImageOffloaded);
+                load.GetAwaiter().GetResult();
+                Check(form.WindowState == FormWindowState.Minimized && viewer.ZoomFactor < 1
+                    && PhotoSessionEndpoint.ReadPath(Environment.ProcessId) == path,
+                    "decode completion offloads while minimized and uses the last normal viewport");
+                form.WindowState = FormWindowState.Normal;
+                Application.DoEvents();
+                Check(viewer.IsImageOffloaded && !viewer.ImageDestBounds.IsEmpty,
+                    "restoring a photo minimized during load shows its preview without another decode");
+                return;
+            }
             WaitUntil(() => load.IsCompleted && PhotoSessionEndpoint.ReadPath(Environment.ProcessId) == path);
             load.GetAwaiter().GetResult();
+            if (extension == ".png")
+            {
+                var configPath = Path.Combine(ImageGlass.Base.App.StartUpDir(), Source.UserFilename);
+                var original = File.Exists(configPath) ? File.ReadAllBytes(configPath) : null;
+                try
+                {
+                    Config.SaveMemoryOnMinimize = false;
+                    Config.SavePhotoPreferences(saveMinimize: true, saveFolder: false);
+                    form.WindowState = FormWindowState.Minimized;
+                    Application.DoEvents();
+                    Check(!viewer.IsImageOffloaded, "turning off memory saving leaves full pixels in a minimized viewer");
+                    form.WindowState = FormWindowState.Normal;
+                    Application.DoEvents();
+                }
+                finally
+                {
+                    if (original == null) File.Delete(configPath);
+                    else File.WriteAllBytes(configPath, original);
+                    Config.ReloadPhotoPreferences();
+                }
+            }
             viewer.SetZoomFactor(1.25f, true);
             viewer.PanTo(710, 830);
             Application.DoEvents();

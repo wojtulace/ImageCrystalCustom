@@ -1038,6 +1038,7 @@ public partial class FrmMain : ThemedForm
                     _uiReporter.Report(new(new EmbeddedVideoCheckedEventArgs()
                     {
                         Photo = photo,
+                        LoadRequest = tokenSrc,
                     }));
                 });
         }
@@ -1140,7 +1141,12 @@ public partial class FrmMain : ThemedForm
         // Embedded video is found
         if (e.Data is EmbeddedVideoCheckedEventArgs e4)
         {
+            if (!ReferenceEquals(e4.LoadRequest, _loadCancelTokenSrc)
+                || !string.Equals(e4.Photo.FilePath, _sessionPhotoPath, StringComparison.OrdinalIgnoreCase)) return;
             PicMain.ShowMotionButton = e4.Photo.EmbeddedVideo?.Length > 0;
+            // A minimize during decode cannot capture a viewport. Retry after
+            // the same photo is installed and its motion-photo check has finished.
+            if (WindowState == FormWindowState.Minimized) TryOffloadMinimizedPhoto(imageJustLoaded: true);
             return;
         }
 
@@ -2108,6 +2114,7 @@ public partial class FrmMain : ThemedForm
         // Exit menu
         MnuContext.Items.Add(new ToolStripSeparator());
         MnuContext.Items.Add(MenuUtils.Clone(MnuSavePhotoSession));
+        MnuContext.Items.Add(MenuUtils.Clone(MnuRestorePhotoSession));
         MnuContext.Items.Add(new ToolStripSeparator());//------------
         MnuContext.Items.Add(MenuUtils.Clone(MnuExit));
     }

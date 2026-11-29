@@ -94,6 +94,7 @@ public class ImageLoadedEventArgs : ImageEventArgs
 public class EmbeddedVideoCheckedEventArgs : EventArgs
 {
     public IgPhoto Photo { get; init; }
+    public CancellationTokenSource? LoadRequest { get; init; }
 }
 
 

@@ -619,6 +619,7 @@ public partial class FrmMain
         MnuSave.Text = lang[$"{Name}.{nameof(MnuSave)}"];
         MnuSaveAs.Text = lang[$"{Name}.{nameof(MnuSaveAs)}"];
         MnuSavePhotoSession.Text = lang[$"{Name}.{nameof(MnuSavePhotoSession)}"];
+        MnuRestorePhotoSession.Text = lang[$"{Name}.{nameof(MnuRestorePhotoSession)}"];
 
         MnuOpenWith.Text = lang[$"{Name}.{nameof(MnuOpenWith)}"];
         MnuEdit.Text = lang[$"{Name}.{nameof(MnuEdit)}"];

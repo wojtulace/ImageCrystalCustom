@@ -24,6 +24,10 @@ namespace ImageGlass.Settings;
 
 public class Source
 {
+    private static readonly Lazy<string> UserConfigDirectory = new(() => App.ConfigDir(PathType.Dir));
+
+    internal static string UserConfigFilePath => Path.Combine(UserConfigDirectory.Value, UserFilename);
+
     #region Public properties
 
     /// <summary>
@@ -79,7 +83,7 @@ public class Source
     public static IConfigurationRoot LoadUserConfigs()
     {
         var startUpDir = App.StartUpDir();
-        var configDir = App.ConfigDir(PathType.Dir);
+        var configDir = UserConfigDirectory.Value;
 
         try
         {

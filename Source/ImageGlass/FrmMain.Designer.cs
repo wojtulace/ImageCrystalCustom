@@ -41,6 +41,7 @@ namespace ImageGlass
             MnuSave = new ToolStripMenuItem();
             MnuSaveAs = new ToolStripMenuItem();
             MnuSavePhotoSession = new ToolStripMenuItem();
+            MnuRestorePhotoSession = new ToolStripMenuItem();
             toolStripMenuItem10 = new ToolStripSeparator();
             MnuOpenWith = new ToolStripMenuItem();
             MnuEdit = new ToolStripMenuItem();
@@ -207,7 +208,7 @@ namespace ImageGlass
             // 
             // MnuFile
             // 
-            MnuFile.DropDownItems.AddRange(new ToolStripItem[] { MnuOpenFile, MnuNewWindow, MnuSave, MnuSaveAs, MnuSavePhotoSession, toolStripMenuItem10, MnuOpenWith, MnuEdit, MnuPrint, MnuShare, toolStripMenuItem12, MnuRefresh, MnuReload, MnuReloadImageList, MnuUnload });
+            MnuFile.DropDownItems.AddRange(new ToolStripItem[] { MnuOpenFile, MnuNewWindow, MnuSave, MnuSaveAs, MnuSavePhotoSession, MnuRestorePhotoSession, toolStripMenuItem10, MnuOpenWith, MnuEdit, MnuPrint, MnuShare, toolStripMenuItem12, MnuRefresh, MnuReload, MnuReloadImageList, MnuUnload });
             MnuFile.ImageScaling = ToolStripItemImageScaling.None;
             MnuFile.Name = "MnuFile";
             MnuFile.Size = new Size(198, 40);
@@ -244,6 +245,12 @@ namespace ImageGlass
             MnuSavePhotoSession.Name = "MnuSavePhotoSession";
             MnuSavePhotoSession.Text = "Save photo session";
             MnuSavePhotoSession.Click += MnuSavePhotoSession_Click;
+            //
+            // MnuRestorePhotoSession
+            //
+            MnuRestorePhotoSession.Name = "MnuRestorePhotoSession";
+            MnuRestorePhotoSession.Text = "Restore photo session…";
+            MnuRestorePhotoSession.Click += MnuRestorePhotoSession_Click;
             // 
             // toolStripMenuItem10
             // 
@@ -1271,6 +1278,7 @@ namespace ImageGlass
         public ToolStripMenuItem MnuSave;
         public ToolStripMenuItem MnuSaveAs;
         public ToolStripMenuItem MnuSavePhotoSession;
+        public ToolStripMenuItem MnuRestorePhotoSession;
         private ToolStripSeparator toolStripMenuItem10;
         public ToolStripMenuItem MnuOpenWith;
         public ToolStripMenuItem MnuEdit;

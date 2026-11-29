@@ -15,6 +15,15 @@ public partial class ViewerCanvas
     public bool IsImageOffloaded => _minimizedPixels != null;
     public event Action<Action>? OffloadedImageRequested;
 
+    private RectangleF GetDrawableArea()
+    {
+        var area = DrawingArea;
+        // A photo can finish loading after WinForms has collapsed the canvas.
+        if (area.IsEmpty && TopLevelControl is Form { WindowState: FormWindowState.Minimized })
+            return _lastDrawableArea;
+        return area;
+    }
+
     // Called on the UI thread before the minimize message can change the viewport.
     public bool TryOffloadImage()
     {

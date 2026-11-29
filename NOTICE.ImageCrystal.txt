@@ -1,4 +1,4 @@
-ImageCrystal 9.9.0
+ImageCrystal 9.9.1
 Independent Windows continuation of ImageGlass v9
 
 Upstream: https://github.com/d2phap/ImageGlass

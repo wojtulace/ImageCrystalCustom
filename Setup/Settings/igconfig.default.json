@@ -3,6 +3,8 @@
   "EnableMultiInstances": true,
   "EnableRealTimeFileUpdate": false,
   "NeighbourPreloadCount": 0,
+  "SaveMemoryOnMinimize": true,
+  "PhotoSessionFolder": "",
   "ShouldOpenLastSeenImage": false,
   "ImageInterpolationScaleDown": "HighQualityBicubic",
   "QuickSetupVersion": 9,

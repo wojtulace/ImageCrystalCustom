@@ -4,6 +4,8 @@ Run `./Build-Test.ps1` to build the portable application and execute the regress
 
 ## Automated coverage
 
+The 9.9.1 suite passed **176 checks**. It covers minimizing during decode, turning memory saving off, retaining photo preferences when an older window closes, and reopening a saved session in separate viewer processes with Unicode paths and a missing file.
+
 The 9.9.0 suite passed **165 checks** with diagnostics off, including real 4000×6000 JPEG and PNG views that minimize, release their full image, restore zoom and pan, and reload on the first interaction. Coverage also includes JPEG/PNG pixel readability after native disposal, ICC processing, alpha, EXIF rotation, bounded bitmap export, WIC ownership, thumbnails, resize/base64/clipboard paths, animation frames, zero/one-neighbour preloading, cancellation/list mutations, missing-file navigation, order preservation, motion-video buffer boundaries, header reuse/replaced files, mislabeled extensions and toolbar icon reuse/disposal.
 
 JPEG data named .png or .heic and PNG data named .jpg are synthetic regression cases. Two user-supplied JPEGs with misleading extensions also decoded successfully. These do not establish compatibility with every genuine HEIC variant. The library reports HEIC decoding support.
@@ -14,7 +16,7 @@ For minimize offloading, use large static JPEGs and PNGs. Zoom and pan to a reco
 
 For photo sessions, automated coverage includes reading the shared record of a second process without a listener, current-path replacement, empty and unavailable windows, cancellation, sorted unique paths, Unicode/brackets, missing files, shortcut targets, shell failures, concurrent saves and endpoint disposal. Fixtures and saved test sessions stay under `artifacts/smoke-fixtures`, never in the user's session folder.
 
-Manually open several windows with the same build, navigate/drop a replacement into one, minimize another, then use **Save photo session** from the context menu and File menu. Confirm the current photos appear under `%USERPROFILE%\Documents\ImageCrystal Sessions`, Open folder works, repeated clicks do not create extra saves, and clipboard/empty windows are excluded. Confirm older builds are reported as unavailable. Test renaming inside the app and externally with folder monitoring enabled.
+Manually open several windows with the same build, navigate/drop a replacement into one, minimize another, then use **Save photo session** from the context menu and File menu. Confirm the current photos appear under `%USERPROFILE%\Documents\ImageCrystal Sessions`, Open folder works, repeated clicks do not create extra saves, and clipboard/empty windows are excluded. Confirm older builds are reported as unavailable. Test renaming inside the app and externally with folder monitoring enabled. Choose a custom save root and reset it in Settings. Select a dated folder using **Restore photo session…** and check that each available photo opens in its own window, including Unicode paths, while missing paths are reported.
 
 1. Launch the portable app empty and with your usual JPEG/PNG files. Check ICC colors, transparency, EXIF rotation, fit/100%, bicubic zoom and panning.
 2. Drop a large image, a small image and the large image again into one window. Test unload, clipboard paste and closing, including files from different folders.

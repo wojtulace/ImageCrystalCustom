@@ -34,6 +34,7 @@ The reference is a separate upstream Git checkout, not a submodule or part of so
 - `v9.7.0`: first ImageCrystal release tag. Preserve its existing source and release files.
 - `v9.8.0`: photo-session release. Its annotated tag identifies the exact commit used for the portable binary and matching source archive.
 - `v9.9.0`: minimize offloading and shared memory session capture.
+- `v9.9.1`: minimize retry, memory-saving preference, configurable session folder and session restore.
 
 Preserve upstream ancestry and authorship. The imported base is a shallow v9 tag checkout; fetch additional upstream history explicitly when required. Do not reinitialize the repository or force-push over copied upstream branches. Set the online default branch to our `main` after publication.
 

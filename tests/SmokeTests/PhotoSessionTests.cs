@@ -3,6 +3,7 @@ using ImageGlass;
 using ImageGlass.Base;
 using ImageGlass.Base.Services;
 using ImageGlass.Base.WinApi;
+using ImageGlass.Settings;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -39,7 +40,9 @@ internal static partial class SmokeTests
         {
             _ = form.Handle;
             Check(form.MnuFile.DropDownItems.Contains(form.MnuSavePhotoSession)
-                && form.MnuSavePhotoSession.Text == "Save photo session", "session action appears in File with its language text");
+                && form.MnuFile.DropDownItems.IndexOf(form.MnuRestorePhotoSession) == form.MnuFile.DropDownItems.IndexOf(form.MnuSavePhotoSession) + 1
+                && form.MnuSavePhotoSession.Text == "Save photo session" && form.MnuRestorePhotoSession.Text == "Restore photo session…",
+                "save and restore actions appear next to each other in File with their language text");
             Pump(form.ViewNextCancellableAsync(0, filePath: first));
             Check(Read() == first, "viewer publishes successfully displayed PNG path");
             Pump(form.ViewNextCancellableAsync(0, filePath: second));
@@ -47,9 +50,10 @@ internal static partial class SmokeTests
             typeof(FrmMain).GetMethod("MnuContext_Opening", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .Invoke(form, new object[] { form, new System.ComponentModel.CancelEventArgs() });
             var items = form.MnuContext.Items.OfType<System.Windows.Forms.ToolStripMenuItem>().ToArray();
-            Check(items[^2].Name.StartsWith("MnuSavePhotoSession-", StringComparison.Ordinal)
-                && items[^1].Name.StartsWith("MnuExit-", StringComparison.Ordinal),
-                "session action appears directly above Exit in the photo context menu");
+            Check(items[^3].Name?.StartsWith("MnuSavePhotoSession-", StringComparison.Ordinal) == true
+                && items[^2].Name?.StartsWith("MnuRestorePhotoSession-", StringComparison.Ordinal) == true
+                && items[^1].Name?.StartsWith("MnuExit-", StringComparison.Ordinal) == true,
+                "save and restore appear next to each other above Exit in the photo context menu");
             var renamed = Path.Combine(directory, "renamed.png");
             File.Move(second, renamed, overwrite: true);
             typeof(FrmMain).GetMethod("RenameSessionPhotoPath", BindingFlags.Instance | BindingFlags.NonPublic)!
@@ -167,6 +171,16 @@ internal static partial class SmokeTests
             var paths = File.ReadAllLines(Path.Combine(saved.Directory, "0 - paths.txt"));
             Check(paths.Length == 4 && paths.Contains(missing) && paths.SequenceEqual(paths.Order(StringComparer.CurrentCultureIgnoreCase)),
                 "session manifest is sorted, unique and retains missing files");
+            var restore = PhotoSessionManifest.Read(saved.Directory);
+            Check(Path.GetDirectoryName(saved.Directory) == output
+                && restore.Paths.SequenceEqual(paths.Where(File.Exists)) && restore.Skipped.SequenceEqual(new[] { missing }),
+                "a session saved to a custom root restores existing Unicode paths in order and reports missing files");
+            File.AppendAllLines(Path.Combine(saved.Directory, PhotoSessionManifest.FileName), [first.ToUpperInvariant(), "relative.jpg", ""]);
+            restore = PhotoSessionManifest.Read(saved.Directory);
+            Check(restore.Paths.Length == 3 && restore.Skipped.SequenceEqual(new[] { missing, "relative.jpg" }),
+                "restore skips repeated and relative paths and ignores empty lines");
+            try { _ = PhotoSessionManifest.Read(output); Check(false, "restore must require a session manifest"); }
+            catch (FileNotFoundException) { Check(true, "restore detects the parent folder selected instead of a session folder"); }
             Check(File.ReadAllLines(Path.Combine(saved.Directory, "0 - missing-files.txt")).SequenceEqual(new[] { missing })
                 && File.ReadAllText(Path.Combine(saved.Directory, "0 - capture-errors.txt")).Contains("older window"),
                 "session writes prefixed missing and capture reports");
@@ -214,5 +228,83 @@ internal static partial class SmokeTests
         }
         try { _ = PhotoSessionEndpoint.ReadPath(Environment.ProcessId); Check(false, "disposed record should be unavailable"); }
         catch (System.ComponentModel.Win32Exception) { Check(true, "session mapping closes cleanly on disposal"); }
+    }
+
+    private static void TestPhotoPreferences(string fixtures)
+    {
+        var configPath = Path.Combine(App.StartUpDir(), Source.UserFilename);
+        var original = File.Exists(configPath) ? File.ReadAllBytes(configPath) : null;
+        try
+        {
+            var customRoot = Path.Combine(fixtures, "Saved sessions [João]");
+            Config.PhotoSessionFolder = customRoot;
+            Config.SaveMemoryOnMinimize = false;
+            Config.SavePhotoPreferences(saveMinimize: true, saveFolder: true);
+
+            // Simulate a different window closing with the defaults from before Apply.
+            Config.PhotoSessionFolder = "";
+            Config.SaveMemoryOnMinimize = true;
+            Config.WriteAsync().GetAwaiter().GetResult();
+            Config.ReloadPhotoPreferences();
+            Check(Config.PhotoSessionFolder == customRoot && !Config.SaveMemoryOnMinimize,
+                "a stale window saving settings cannot undo applied photo preferences");
+
+            Config.PhotoSessionFolder = "";
+            Config.SavePhotoPreferences(saveMinimize: false, saveFolder: true);
+            Config.ReloadPhotoPreferences();
+            Check(PhotoSessionWriter.ResolveRoot(Config.PhotoSessionFolder) == PhotoSessionWriter.DefaultRoot
+                && !Config.SaveMemoryOnMinimize, "resetting the save folder preserves the minimize preference");
+        }
+        finally
+        {
+            if (original == null) File.Delete(configPath);
+            else File.WriteAllBytes(configPath, original);
+            Config.ReloadPhotoPreferences();
+        }
+    }
+
+    private static async Task TestPhotoSessionRestoreAsync(string fixtures)
+    {
+        var directory = Path.Combine(fixtures, $"restore-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        var first = Path.Combine(directory, "João [1].png");
+        var second = Path.Combine(directory, "照片 2.png");
+        var missing = Path.Combine(directory, "missing.png");
+        using (var image = new MagickImage(MagickColors.Red, 32, 24)) image.Write(first);
+        using (var image = new MagickImage(MagickColors.Blue, 32, 24)) image.Write(second);
+        File.WriteAllLines(Path.Combine(directory, PhotoSessionManifest.FileName), [first, missing, second]);
+        var executable = Path.Combine(AppContext.BaseDirectory, "ImageCrystal.exe");
+        var previous = PhotoSessionEndpoint.GetViewerProcessIds().ToHashSet();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(40));
+        try
+        {
+            var method = typeof(FrmMain).GetMethod("RestorePhotoSessionAsync", BindingFlags.Static | BindingFlags.NonPublic)!;
+            var result = await (Task<(int Opened, string[] Skipped)>)method.Invoke(null, [directory, executable, timeout.Token])!;
+            Check(result.Opened == 2 && result.Skipped.SequenceEqual(new[] { missing }),
+                "restore starts one viewer per available photo and reports a missing file");
+
+            while (true)
+            {
+                var ids = PhotoSessionEndpoint.GetViewerProcessIds().Where(id => !previous.Contains(id));
+                var capture = await PhotoSessionEndpoint.CaptureAsync(ids, timeout.Token);
+                if (capture.Paths.Contains(first) && capture.Paths.Contains(second)) break;
+                await Task.Delay(100, timeout.Token);
+            }
+            Check(true, "separate restored windows display the original photos with Unicode and spaces in their paths");
+        }
+        finally
+        {
+            foreach (var id in PhotoSessionEndpoint.GetViewerProcessIds().Where(id => !previous.Contains(id)))
+            {
+                using var process = Process.GetProcessById(id);
+                if (!string.Equals(process.MainModule?.FileName, executable, StringComparison.OrdinalIgnoreCase)) continue;
+                process.Kill();
+                await process.WaitForExitAsync();
+            }
+            File.Delete(first);
+            File.Delete(second);
+            File.Delete(Path.Combine(directory, PhotoSessionManifest.FileName));
+            Directory.Delete(directory);
+        }
     }
 }

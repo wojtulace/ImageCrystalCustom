@@ -818,6 +818,9 @@ public class Local
 
         _ = Config.SetFromJson(dict, nameof(Config.ShowWelcomeImage));
         _ = Config.SetFromJson(dict, nameof(Config.ShouldOpenLastSeenImage));
+        var sessionFolderChanged = Config.SetFromJson(dict, nameof(Config.PhotoSessionFolder)).Done;
+        var minimizeSettingChanged = Config.SetFromJson(dict, nameof(Config.SaveMemoryOnMinimize)).Done;
+        Config.SavePhotoPreferences(minimizeSettingChanged, sessionFolderChanged);
 
         if (Config.SetFromJson(dict, nameof(Config.EnableRealTimeFileUpdate)).Done)
         {

@@ -18,17 +18,21 @@ Get the portable Windows x64 ZIP from [ImageCrystal Releases](https://github.com
 - Optional language packs are supplied in `Language/`; English is built in. Some translations may still use upstream terminology.
 - Update checking has been removed. Install new versions manually from this repository's releases.
 
-## Save a photo session
+## Save and restore photo sessions
 
 Right-click a photo and choose **Save photo session**, just above **Exit**. The same action is available under **File**. It saves shortcuts for the photos currently displayed across your open ImageCrystal windows, including minimized windows, without copying the images.
 
-Sessions go to `%USERPROFILE%\Documents\ImageCrystal Sessions\yyyy-MM-dd HH-mm-ss - N Photos\`, with a sorted `0 - paths.txt` manifest. Duplicate paths are included once; colliding shortcut/session names receive numbered suffixes. Missing files and capture/shortcut failures have separate reports.
+Sessions go to `%USERPROFILE%\Documents\ImageCrystal Sessions` by default. Change the location under **Settings → General → Photo sessions**. Each dated session folder contains a sorted `0 - paths.txt` manifest and shortcuts. Missing files and capture or shortcut failures have separate reports.
+
+Choose **Restore photo session…** next to Save and select the dated folder. Available photos open in new windows. Existing windows stay open, and missing files are skipped and reported.
 
 In 9.9, each window records its last displayed photo so saving can read it even if the window is temporarily stalled. Use 9.9 in all windows you want to include. See [the session guide](docs/PHOTO-SESSIONS.md).
 
 ## Lower memory when minimized
 
 Minimizing an eligible large, static JPEG or PNG saves the visible region and releases the full-resolution CPU and GPU image buffers. This also applies to zoomed and panned views. Restoring the window shows the saved view. The first zoom, pan, or action that needs the original pixels reloads the full image in the background and may take longer. There is no inactivity timer or polling. Offloaded photos still appear in session saves.
+
+**Save memory when minimized** is on by default. You can turn it off under **Settings → Image → Memory**.
 
 ## Improvements since ImageGlass v9
 

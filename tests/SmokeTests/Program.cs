@@ -42,7 +42,10 @@ internal static partial class SmokeTests
             TestPhotoSessionViewer(dir);
             TestMinimizedPhoto(dir, ".jpg");
             TestMinimizedPhoto(dir, ".png");
+            TestMinimizedPhoto(dir, ".jpg", minimizeDuringLoad: true);
             TestPhotoSessionsAsync(dir).GetAwaiter().GetResult();
+            TestPhotoPreferences(dir);
+            Task.Run(() => TestPhotoSessionRestoreAsync(dir)).GetAwaiter().GetResult();
             Console.WriteLine($"SUCCESS: {_checks} checks passed.");
             return 0;
         }

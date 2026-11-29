@@ -46,6 +46,7 @@ if (!window._pageSettings) {
     startUpDir: '',
     configDir: '',
     userConfigFilePath: '',
+    defaultPhotoSessionFolder: '',
     defaultThemeDir: '',
     defaultImageInfoTags: [],
     FILE_MACRO: '',

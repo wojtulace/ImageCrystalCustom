@@ -78,6 +78,7 @@ public partial class ViewerCanvas : DXCanvas
 
     private RectangleF _srcRect = default; // image source rectangle
     private RectangleF _destRect = default; // image destination rectangle
+    private RectangleF _lastDrawableArea;
 
     private Vector2 _panHostFromPoint;
     private Vector2 _panHostToPoint;
@@ -1499,7 +1500,9 @@ public partial class ViewerCanvas : DXCanvas
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
-        if (DrawingArea.IsEmpty) return;
+        var drawingArea = DrawingArea;
+        if (drawingArea.IsEmpty) return;
+        _lastDrawableArea = drawingArea;
 
         // update drawing regions
         CalculateDrawingRegion();
@@ -1656,7 +1659,8 @@ public partial class ViewerCanvas : DXCanvas
     /// </summary>
     protected virtual void CalculateDrawingRegion()
     {
-        if (Source == ImageSource.Null || DrawingArea.IsEmpty || IsImageOffloaded) return;
+        var drawingArea = GetDrawableArea();
+        if (Source == ImageSource.Null || drawingArea.IsEmpty || IsImageOffloaded) return;
 
         var zoomX = _zoommedPoint.X;
         var zoomY = _zoommedPoint.Y;
@@ -1664,8 +1668,8 @@ public partial class ViewerCanvas : DXCanvas
         _xOut = false;
         _yOut = false;
 
-        var controlW = DrawingArea.Width;
-        var controlH = DrawingArea.Height;
+        var controlW = drawingArea.Width;
+        var controlH = drawingArea.Height;
         var scaledImgWidth = SourceWidth * _zoomFactor;
         var scaledImgHeight = SourceHeight * _zoomFactor;
 
@@ -1676,7 +1680,7 @@ public partial class ViewerCanvas : DXCanvas
             _srcRect.X = 0;
             _srcRect.Width = SourceWidth;
 
-            _destRect.X = (controlW - scaledImgWidth) / 2.0f + DrawingArea.Left;
+            _destRect.X = (controlW - scaledImgWidth) / 2.0f + drawingArea.Left;
             _destRect.Width = scaledImgWidth;
         }
         else
@@ -1684,7 +1688,7 @@ public partial class ViewerCanvas : DXCanvas
             _srcRect.X += (controlW / _oldZoomFactor - controlW / _zoomFactor) / ((controlW + float.Epsilon) / zoomX);
             _srcRect.Width = controlW / _zoomFactor;
 
-            _destRect.X = DrawingArea.Left;
+            _destRect.X = drawingArea.Left;
             _destRect.Width = controlW;
         }
 
@@ -1695,7 +1699,7 @@ public partial class ViewerCanvas : DXCanvas
             _srcRect.Y = 0;
             _srcRect.Height = SourceHeight;
 
-            _destRect.Y = (controlH - scaledImgHeight) / 2f + DrawingArea.Top;
+            _destRect.Y = (controlH - scaledImgHeight) / 2f + drawingArea.Top;
             _destRect.Height = scaledImgHeight;
         }
         else
@@ -1703,7 +1707,7 @@ public partial class ViewerCanvas : DXCanvas
             _srcRect.Y += (controlH / _oldZoomFactor - controlH / _zoomFactor) / ((controlH + float.Epsilon) / zoomY);
             _srcRect.Height = controlH / _zoomFactor;
 
-            _destRect.Y = DrawingArea.Top;
+            _destRect.Y = drawingArea.Top;
             _destRect.Height = controlH;
         }
 
@@ -2196,7 +2200,8 @@ public partial class ViewerCanvas : DXCanvas
     /// </summary>
     public float CalculateZoomFactor(ZoomMode zoomMode, float srcWidth, float srcHeight)
     {
-        return CalculateZoomFactor(zoomMode, srcWidth, srcHeight, (int)DrawingArea.Width, (int)DrawingArea.Height);
+        var drawingArea = GetDrawableArea();
+        return CalculateZoomFactor(zoomMode, srcWidth, srcHeight, (int)drawingArea.Width, (int)drawingArea.Height);
     }
 
 
@@ -2257,7 +2262,7 @@ public partial class ViewerCanvas : DXCanvas
     /// </summary>
     public void SetZoomMode(ZoomMode? mode = null, bool isManualZoom = false, bool zoomedByResizing = false)
     {
-        if (DrawingArea.IsEmpty) return;
+        if (GetDrawableArea().IsEmpty) return;
         if (IsImageOffloaded)
         {
             if (mode.HasValue && !zoomedByResizing)

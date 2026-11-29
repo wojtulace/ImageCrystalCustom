@@ -383,6 +383,12 @@ public class IgLang : IDictionary<string, string>
             { "FrmMain.MnuSavePhotoSession._Saved", "Saved {0} shortcuts for {1} photo paths" },
             { "FrmMain.MnuSavePhotoSession._OpenFolder", "Open folder" },
             { "FrmMain.MnuSavePhotoSession._Partial", "Missing files: {0}. Shortcut failures: {1}. Windows not captured: {2}. See the reports in the session folder." },
+            { "FrmMain.MnuRestorePhotoSession", "Restore photo session…" },
+            { "FrmMain.MnuRestorePhotoSession._SelectFolder", "Select the saved photo session folder" },
+            { "FrmMain.MnuRestorePhotoSession._MissingManifest", "Choose a dated session folder containing 0 - paths.txt." },
+            { "FrmMain.MnuRestorePhotoSession._EnableMultipleWindows", "Enable multiple instances in Settings → General to restore a photo session." },
+            { "FrmMain.MnuRestorePhotoSession._Empty", "No available photos were found in this session." },
+            { "FrmMain.MnuRestorePhotoSession._Partial", "Opened {0} photo windows. Skipped or failed to open {1} paths." },
             { "FrmMain.MnuOpenFile", "Open file…" }, //v3.0
             { "FrmMain.MnuNewWindow", "Open new window" }, //v7.0
             { "FrmMain.MnuNewWindow._Error", "Cannot open new window because only one instance is allowed" }, //v7.0
@@ -664,6 +670,11 @@ public class IgLang : IDictionary<string, string>
 
             // Image > Neighbour preloading
             { "FrmSettings._NeighbourImageCache", "Neighbour preloading" },
+            { "FrmSettings._Memory", "Memory" },
+            { "FrmSettings._SaveMemoryOnMinimize", "Save memory when minimized" },
+            { "FrmSettings._SaveMemoryOnMinimizeDescription", "Keep the visible part of large JPEG and PNG images. The first zoom or pan after restoring the window reloads the full image." },
+            { "FrmSettings._PhotoSessions", "Photo sessions" },
+            { "FrmSettings._PhotoSessionFolder", "Save sessions to" },
             { "FrmSettings._NeighbourPreloadCount", "Images to preload in each direction (0 disables preloading)" },
             { "FrmSettings._NeighbourPreloadMaxDimension", "Maximum image dimension to be cached (in pixels)" },
             { "FrmSettings._NeighbourPreloadMaxFileSizeInMb", "Maximum image file size to be cached (in megabytes)" },

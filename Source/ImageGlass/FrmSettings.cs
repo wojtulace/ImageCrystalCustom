@@ -19,8 +19,10 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 using Cysharp.Text;
 using ImageGlass.Base;
+using ImageGlass.Base.Services;
 using ImageGlass.Settings;
 using System.Dynamic;
+using System.IO;
 
 namespace ImageGlass;
 
@@ -90,6 +92,7 @@ public partial class FrmSettings : WebForm
 
 
             // prepare data for app settings UI
+            Config.ReloadPhotoPreferences();
             var configJsonObj = Config.PrepareJsonSettingsObject(useAbsoluteFileUrl: true);
             var startupDir = App.StartUpDir();
             var configDir = App.ConfigDir(PathType.Dir);
@@ -106,6 +109,7 @@ public partial class FrmSettings : WebForm
             _ = pageSettingObj.TryAdd("enums", WebUI.Enums);
             _ = pageSettingObj.TryAdd("defaultThemeDir", defaultThemeDir);
             _ = pageSettingObj.TryAdd("defaultImageInfoTags", Config.DefaultImageInfoTags);
+            _ = pageSettingObj.TryAdd("defaultPhotoSessionFolder", PhotoSessionWriter.DefaultRoot);
             _ = pageSettingObj.TryAdd("toolList", Config.Tools);
             _ = pageSettingObj.TryAdd("langList", WebUI.LangList);
             _ = pageSettingObj.TryAdd("themeList", WebUI.ThemeList);
@@ -185,6 +189,18 @@ public partial class FrmSettings : WebForm
         else if (e.Name.Equals("Lnk_UserConfigFile", StringComparison.Ordinal))
         {
             _ = OpenUserConfigFileAsync(e.Data);
+        }
+        else if (e.Name.Equals("BrowsePhotoSessionFolder", StringComparison.Ordinal))
+        {
+            var root = PhotoSessionWriter.ResolveRoot(e.Data);
+            using var picker = new FolderBrowserDialog
+            {
+                Description = Config.Language["FrmSettings._PhotoSessionFolder"],
+                UseDescriptionForTitle = true,
+                InitialDirectory = Directory.Exists(root) ? root : Path.GetDirectoryName(root) ?? "",
+            };
+            var selected = picker.ShowDialog(this) == DialogResult.OK ? picker.SelectedPath : null;
+            Web2.PostWeb2Message("BrowsePhotoSessionFolder", BHelper.ToJson(selected));
         }
         #endregion // Tab General
 

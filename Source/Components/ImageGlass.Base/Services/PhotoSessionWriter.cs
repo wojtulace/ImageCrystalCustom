@@ -17,6 +17,8 @@ public static class PhotoSessionWriter
     public static string DefaultRoot => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Documents", "ImageCrystal Sessions");
 
+    public static string ResolveRoot(string? root) => string.IsNullOrWhiteSpace(root) ? DefaultRoot : root;
+
     /// <summary>Use a short-lived STA for shell COM work; never retain a worker while idle.</summary>
     public static Task<PhotoSessionResult> SaveAsync(PhotoSessionCapture capture, string? root = null,
         DateTime? timestamp = null, CancellationToken cancellationToken = default)
@@ -24,7 +26,7 @@ public static class PhotoSessionWriter
         var completion = new TaskCompletionSource<PhotoSessionResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
         {
-            try { completion.SetResult(Save(capture, root ?? DefaultRoot, timestamp ?? DateTime.Now, cancellationToken)); }
+            try { completion.SetResult(Save(capture, ResolveRoot(root), timestamp ?? DateTime.Now, cancellationToken)); }
             catch (OperationCanceledException) { completion.SetCanceled(cancellationToken); }
             catch (Exception ex) { completion.SetException(ex); }
         }) { IsBackground = true, Name = "Save photo session" };
@@ -49,7 +51,7 @@ public static class PhotoSessionWriter
         var shortcutCount = 0;
         var utf8 = new UTF8Encoding(false);
         // Write the complete manifest first, preserving even paths that have disappeared.
-        File.WriteAllLines(Path.Combine(session, "0 - paths.txt"), paths, utf8);
+        File.WriteAllLines(Path.Combine(session, PhotoSessionManifest.FileName), paths, utf8);
         if (capture.Warnings.Length > 0)
             File.WriteAllLines(Path.Combine(session, "0 - capture-errors.txt"), capture.Warnings, utf8);
         foreach (var photo in paths)

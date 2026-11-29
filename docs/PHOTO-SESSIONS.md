@@ -1,12 +1,12 @@
 # Photo sessions
 
-Available in ImageCrystal 9.8. Right-click any photo and choose **Save photo session**, just above **Exit**, or use **File → Save photo session**.
+Right-click the viewer and choose **Save photo session** near **Exit**, or use **File → Save photo session**.
 
 The command collects the currently displayed file from every ImageCrystal window for your Windows user in the current Windows session, including minimized windows. It creates Windows shortcuts, not copies of the photos. Navigation and dropped replacements are reflected; process launch arguments are not used.
 
 ## Saved layout
 
-The fixed root is `%USERPROFILE%\Documents\ImageCrystal Sessions`. This is the literal Documents directory under your user profile, even if Windows' Documents known folder has been redirected elsewhere.
+The default root is `%USERPROFILE%\Documents\ImageCrystal Sessions`. This is the literal Documents directory under your user profile, even if Windows has redirected the Documents known folder. In 9.9.1 and later, choose a different root or reset it under **Settings → General → Photo sessions**. The setting applies to future saves. You can still browse to sessions saved elsewhere.
 
 ```text
 ImageCrystal Sessions/
@@ -26,6 +26,12 @@ The timestamp uses local time and `yyyy-MM-dd HH-mm-ss`. The count is the number
 - `0 - capture-errors.txt`: windows whose photo records could not be read.
 
 The completion dialog shows the number of shortcuts and paths and offers **Open folder**. If nothing has a saved file path, no session folder is created. Unsaved clipboard images and empty/unloaded/error windows are excluded. Photos themselves are never copied, renamed or modified. Shortcuts target the original files, so moving/deleting those files later can break them.
+
+## Restore a session
+
+Choose **Restore photo session…** next to Save in the viewer context or File menu. Select the dated folder containing `0 - paths.txt`. The picker starts at the configured root when that directory exists.
+
+Restore works with earlier ImageCrystal session folders that have the path manifest. Each available photo opens in a new ImageCrystal window. Keep **Enable multiple instances** on under **Settings → General**. Existing windows stay open, so photos that are already open can appear in another window. Missing files are skipped and reported. A session stores photo paths only, so restored windows start with the viewer's usual position and zoom settings.
 
 ## Scope and resource use
 

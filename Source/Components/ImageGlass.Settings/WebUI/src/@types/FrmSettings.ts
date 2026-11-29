@@ -69,6 +69,7 @@ export type IPageSettings = Record<string, any> & {
   startUpDir: string,
   configDir: string,
   userConfigFilePath: string,
+  defaultPhotoSessionFolder: string,
   defaultThemeDir: string,
   defaultImageInfoTags: string[],
   builtInToolbarButtons: IToolbarButton[],

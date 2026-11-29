@@ -10,6 +10,7 @@ export default class TabGeneral {
     query('#Lnk_StartupDir').title = _pageSettings.startUpDir || '(unknown)';
     query('#Lnk_ConfigDir').title = _pageSettings.configDir || '(unknown)';
     query('#Lnk_UserConfigFile').title = _pageSettings.userConfigFilePath || '(unknown)';
+    query<HTMLInputElement>('#PhotoSessionFolder').placeholder = _pageSettings.defaultPhotoSessionFolder;
 
 
     // ImageInfoTags is a string array
@@ -28,6 +29,13 @@ export default class TabGeneral {
     query('#Lnk_StartupDir').addEventListener('click', () => post('Lnk_StartupDir', _pageSettings.startUpDir), false);
     query('#Lnk_ConfigDir').addEventListener('click', () => post('Lnk_ConfigDir', _pageSettings.configDir), false);
     query('#Lnk_UserConfigFile').addEventListener('click', () => post('Lnk_UserConfigFile', _pageSettings.userConfigFilePath), false);
+
+    const sessionFolder = query<HTMLInputElement>('#PhotoSessionFolder');
+    query('#BtnBrowsePhotoSessionFolder').addEventListener('click', async () => {
+      const path = await postAsync<string | null>('BrowsePhotoSessionFolder', sessionFolder.value);
+      if (path) sessionFolder.value = path;
+    }, false);
+    query('#BtnResetPhotoSessionFolder').addEventListener('click', () => { sessionFolder.value = ''; }, false);
 
     query('[name="ImageInfoTags"]').addEventListener('blur', TabGeneral.onImageInfoTagsBlur, false);
     query('#LnkResetImageInfoTags').addEventListener('click', TabGeneral.resetImageInfoTags, false);

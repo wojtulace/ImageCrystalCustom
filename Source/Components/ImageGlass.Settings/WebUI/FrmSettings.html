@@ -159,6 +159,14 @@
         </div>
       </section>
 
+      <section>
+        <header lang-text="FrmSettings._PhotoSessions">[Photo sessions]</header>
+        <label class="d-block mb-1" for="PhotoSessionFolder" lang-text="FrmSettings._PhotoSessionFolder">[Save sessions to]</label>
+        <input type="text" id="PhotoSessionFolder" name="PhotoSessionFolder" class="w-100 mb-2" readonly />
+        <button id="BtnBrowsePhotoSessionFolder" type="button" lang-text="_._Browse">[Browse…]</button>
+        <button id="BtnResetPhotoSessionFolder" type="button" lang-text="_._ResetToDefault">[Reset to default]</button>
+      </section>
+
       <!-- General > Startup -->
       <section>
         <header lang-text="FrmSettings._Startup">[Startup]</header>
@@ -339,6 +347,15 @@
         </div>
       </section>
 
+
+      <section>
+        <header lang-text="FrmSettings._Memory">[Memory]</header>
+        <label class="ig-checkbox">
+          <input type="checkbox" name="SaveMemoryOnMinimize" aria-describedby="SaveMemoryOnMinimizeDescription" />
+          <span lang-text="FrmSettings._SaveMemoryOnMinimize">[Save memory when minimized]</span>
+        </label>
+        <div id="SaveMemoryOnMinimizeDescription" class="mt-1" lang-text="FrmSettings._SaveMemoryOnMinimizeDescription"></div>
+      </section>
 
       <!-- Image > Neighbour preloading -->
       <section>

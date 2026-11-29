@@ -32,6 +32,9 @@ using System.Collections.Frozen;
 using System.Diagnostics;
 using System.Dynamic;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 
 namespace ImageGlass.Settings;
 
@@ -444,6 +447,10 @@ public static class Config
     /// </summary>
     public static int NeighbourPreloadCount { get; set; } = 0;
 
+    public static bool SaveMemoryOnMinimize { get; set; } = true;
+
+    public static string PhotoSessionFolder { get; set; } = "";
+
     /// <summary>
     /// Gets, sets the maximum image dimension when caching by <see cref="Base.Services.NeighbourImageCache"/>.
     /// If this value is <c>less than or equals 0</c>, the option will be ignored.
@@ -788,6 +795,7 @@ public static class Config
 
         NeighbourPreloadCount = items.GetValueEx(nameof(NeighbourPreloadCount), NeighbourPreloadCount);
         NeighbourPreloadCount = Math.Max(0, Math.Min(NeighbourPreloadCount, 10));
+        LoadPhotoPreferences(items);
 
         NeighbourPreloadMaxDimension = items.GetValueEx(nameof(NeighbourPreloadMaxDimension), NeighbourPreloadMaxDimension);
         NeighbourPreloadMaxFileSizeInMb = items.GetValueEx(nameof(NeighbourPreloadMaxFileSizeInMb), NeighbourPreloadMaxFileSizeInMb);
@@ -1036,12 +1044,69 @@ public static class Config
     /// <summary>
     /// Parses and writes configs to file
     /// </summary>
-    public static async Task WriteAsync()
+    public static Task WriteAsync()
     {
-        var jsonFile = App.ConfigDir(PathType.File, Source.UserFilename);
-        var jsonObj = PrepareJsonSettingsObject();
+        WriteWithPhotoPreferences(PrepareJsonSettingsObject());
+        return Task.CompletedTask;
+    }
 
-        await BHelper.WriteJsonAsync(jsonFile, jsonObj);
+    private static void LoadPhotoPreferences(IConfiguration items)
+    {
+        SaveMemoryOnMinimize = items.GetValueEx(nameof(SaveMemoryOnMinimize), true);
+        PhotoSessionFolder = items.GetValueEx(nameof(PhotoSessionFolder), "");
+    }
+
+    public static void ReloadPhotoPreferences()
+    {
+        var items = Source.LoadUserConfigs();
+        using var lifetime = items as IDisposable;
+        LoadPhotoPreferences(items);
+    }
+
+    public static void SavePhotoPreferences(bool saveMinimize, bool saveFolder)
+    {
+        if (!saveMinimize && !saveFolder) return;
+
+        WriteWithPhotoPreferences(null, saveMinimize, saveFolder);
+    }
+
+    private static void WriteWithPhotoPreferences(IDictionary<string, object?>? settings,
+        bool saveMinimize = false, bool saveFolder = false)
+    {
+        // A viewer closing with older settings must not undo these preferences.
+        var jsonFile = Source.UserConfigFilePath;
+        var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(jsonFile.ToUpperInvariant())));
+        using var mutex = new Mutex(false, $"Local\\ImageCrystal.Config.{id}");
+        try { mutex.WaitOne(); }
+        catch (AbandonedMutexException) { }
+        var temporaryFile = $"{jsonFile}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            Dictionary<string, object?>? stored = null;
+            if (File.Exists(jsonFile))
+            {
+                try { stored = BHelper.ReadJson<Dictionary<string, object?>>(jsonFile); }
+                catch (JsonException) { }
+            }
+            stored = stored == null ? new(StringComparer.OrdinalIgnoreCase) : new(stored, StringComparer.OrdinalIgnoreCase);
+            var hasMinimize = stored.TryGetValue(nameof(SaveMemoryOnMinimize), out var minimize);
+            var hasFolder = stored.TryGetValue(nameof(PhotoSessionFolder), out var folder);
+            settings ??= stored;
+            settings.Remove(nameof(SaveMemoryOnMinimize));
+            if (saveMinimize) settings[nameof(SaveMemoryOnMinimize)] = SaveMemoryOnMinimize;
+            else if (hasMinimize) settings[nameof(SaveMemoryOnMinimize)] = minimize;
+            settings.Remove(nameof(PhotoSessionFolder));
+            if (saveFolder) settings[nameof(PhotoSessionFolder)] = PhotoSessionFolder;
+            else if (hasFolder) settings[nameof(PhotoSessionFolder)] = folder;
+
+            File.WriteAllText(temporaryFile, BHelper.ToJson(settings));
+            File.Move(temporaryFile, jsonFile, overwrite: true);
+        }
+        finally
+        {
+            try { File.Delete(temporaryFile); }
+            finally { mutex.ReleaseMutex(); }
+        }
     }
 
 
@@ -1140,6 +1205,8 @@ public static class Config
         _ = settings.TryAdd(nameof(GalleryCacheSizeInMb), GalleryCacheSizeInMb);
         _ = settings.TryAdd(nameof(GalleryColumns), GalleryColumns);
         _ = settings.TryAdd(nameof(NeighbourPreloadCount), NeighbourPreloadCount);
+        _ = settings.TryAdd(nameof(SaveMemoryOnMinimize), SaveMemoryOnMinimize);
+        _ = settings.TryAdd(nameof(PhotoSessionFolder), PhotoSessionFolder);
         _ = settings.TryAdd(nameof(MinDimensionToUseWIC), MinDimensionToUseWIC);
         _ = settings.TryAdd(nameof(NeighbourPreloadMaxDimension), NeighbourPreloadMaxDimension);
         _ = settings.TryAdd(nameof(NeighbourPreloadMaxFileSizeInMb), NeighbourPreloadMaxFileSizeInMb);

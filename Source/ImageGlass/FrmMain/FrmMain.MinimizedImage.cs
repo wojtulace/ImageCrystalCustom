@@ -28,9 +28,9 @@ public partial class FrmMain
         base.WndProc(ref m);
     }
 
-    private void TryOffloadMinimizedPhoto()
+    private void TryOffloadMinimizedPhoto(bool imageJustLoaded = false)
     {
-        if (_sessionPhotoPath is not { } path || Local.IsBusy || _minimizedReload != null
+        if (_sessionPhotoPath is not { } path || (!imageJustLoaded && Local.IsBusy) || _minimizedReload != null
             || PicMain.IsImageOffloaded || Local.Metadata?.FrameCount != 1 || Local.ImageTransform.HasChanges
             || Local.ImageChannels != ColorChannels.RGBA || PicMain.ShowMotionButton
             || Local.Tools.Values.Any(tool => tool.Visible)) return;
@@ -43,6 +43,8 @@ public partial class FrmMain
 
         try
         {
+            Config.ReloadPhotoPreferences();
+            if (!Config.SaveMemoryOnMinimize) return;
             using var phase = MemoryProbe.Begin("viewer.offload-minimized-image");
             if (!PicMain.TryOffloadImage()) return;
             _offloadedReadOptions = Local.Images.ReadOptions with { FirstFrameOnly = true };
@@ -141,6 +143,7 @@ public partial class FrmMain
                         _deferredViewActions.Clear();
                         _minimizedReload = null;
                         _minimizedReloadCancellation = null;
+                        if (WindowState == FormWindowState.Minimized) TryOffloadMinimizedPhoto();
                     }).ConfigureAwait(false);
             }
             catch (InvalidOperationException) when (IsDisposed || !IsHandleCreated) { }
