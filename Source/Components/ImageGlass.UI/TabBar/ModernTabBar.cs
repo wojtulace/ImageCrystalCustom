@@ -720,10 +720,6 @@ public class ModernTabBar : Control
 
                 if (isActive)
                 {
-                    var borderCol = isDark ? Color.FromArgb(80, 255, 255, 255) : Color.FromArgb(50, 0, 0, 0);
-                    using var borderPen = new Pen(borderCol, 1f);
-                    g.DrawPath(borderPen, path);
-
                     // Subtle accent indicator bar on the active tab
                     var barH = Math.Max(2, this.ScaleToDpi(2));
                     var barPad = this.ScaleToDpi(10);
@@ -812,14 +808,6 @@ public class ModernTabBar : Control
         plusPen.EndCap = LineCap.Round;
         g.DrawLine(plusPen, cx - plusArm, cy, cx + plusArm, cy);
         g.DrawLine(plusPen, cx, cy - plusArm, cx, cy + plusArm);
-
-        // Subtle separator line along the overlay edge
-        if (IsOverlayMode)
-        {
-            var edgeCol = isDark ? Color.FromArgb(95, 255, 255, 255) : Color.FromArgb(75, 0, 0, 0);
-            using var edgePen = new Pen(edgeCol, 1f);
-            g.DrawRectangle(edgePen, 0, 0, Width - 1, Height - 1);
-        }
     }
 
     private static GraphicsPath CreateRoundedRect(Rectangle bounds, int radius)
