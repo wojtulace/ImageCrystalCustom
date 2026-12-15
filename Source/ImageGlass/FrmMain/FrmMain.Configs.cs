@@ -36,10 +36,9 @@ namespace ImageGlass;
 public partial class FrmMain
 {
     /// <summary>
-    /// Hotkeys list of main menu
+    /// Creates a fresh copy of the default menu hotkeys map.
     /// </summary>
-    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public static Dictionary<string, List<Hotkey>> CurrentMenuHotkeys { get; set; } = new()
+    public static Dictionary<string, List<Hotkey>> GetDefaultMenuHotkeys() => new()
     {
 	    // Open main menu
 	    { nameof(MnuMain),                  [new(Keys.Alt | Keys.F)] },
@@ -80,6 +79,7 @@ public partial class FrmMain
         { nameof(MnuPanToRightSide),        [new(Keys.Control | Keys.Alt | Keys.Right)] },
         { nameof(MnuPanToTop),              [new(Keys.Control | Keys.Alt | Keys.Up)] },
         { nameof(MnuPanToBottom),           [new(Keys.Control | Keys.Alt | Keys.Down)] },
+        { nameof(MnuScrollPositionMode),    [] },
 
         // MnuZoom
         { nameof(MnuZoomIn),                [new(Keys.Oemplus), new(Keys.Add)] }, // =
@@ -104,6 +104,7 @@ public partial class FrmMain
         { nameof(MnuRename),                [new(Keys.F2)] },
         { nameof(MnuMoveToRecycleBin),      [new(Keys.Delete)] },
         { nameof(MnuDeleteFromHardDisk),    [new(Keys.Shift | Keys.Delete)] },
+        { nameof(MnuUndo),                  [new(Keys.Control | Keys.Z)] },
         { nameof(MnuToggleImageAnimation),  [new(Keys.Control | Keys.Space)] },
         { nameof(MnuExportFrames),          [new(Keys.Control | Keys.J)] },
         { nameof(MnuOpenLocation),          [new(Keys.L)] },
@@ -141,6 +142,12 @@ public partial class FrmMain
         { nameof(MnuSettings),              [new(Keys.Control | Keys.Oemcomma)] }, // Ctrl+,
         { nameof(MnuExit),                  [new(Keys.Escape), new (Keys.Control | Keys.W)] },
     };
+
+    /// <summary>
+    /// Hotkeys list of main menu
+    /// </summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public static Dictionary<string, List<Hotkey>> CurrentMenuHotkeys { get; set; } = GetDefaultMenuHotkeys();
 
 
     private void SetUpFrmMainConfigs()
@@ -302,7 +309,7 @@ public partial class FrmMain
     {
         // load menu
         LoadExternalTools();
-        CurrentMenuHotkeys = Config.GetAllHotkeys(CurrentMenuHotkeys);
+        CurrentMenuHotkeys = Config.GetAllHotkeys(GetDefaultMenuHotkeys());
 
 
         // load default mouse actions
@@ -346,6 +353,7 @@ public partial class FrmMain
 
 
         Config.LastSeenImagePath = Local.Images.GetFilePath(Local.CurrentIndex);
+        Config.ZoomMode = SessionZoomMode;
         Config.ZoomLockValue = PicMain.ZoomFactor * 100f;
 
 
@@ -597,6 +605,7 @@ public partial class FrmMain
         }
 
         Toolbar.ResumeLayout(performLayout);
+        UpdateScrollPositionUiState();
     }
 
 
@@ -701,6 +710,8 @@ public partial class FrmMain
         MnuRename.Text = lang[$"{Name}.{nameof(MnuRename)}"];
         MnuMoveToRecycleBin.Text = lang[$"{Name}.{nameof(MnuMoveToRecycleBin)}"];
         MnuDeleteFromHardDisk.Text = lang[$"{Name}.{nameof(MnuDeleteFromHardDisk)}"];
+        MnuUndo.Text = lang[$"{Name}.{nameof(MnuUndo)}"];
+        UpdateScrollPositionUiState();
         MnuExportFrames.Text = lang[$"{Name}.{nameof(MnuExportFrames)}"];
         MnuToggleImageAnimation.Text = lang[$"{Name}.{nameof(MnuToggleImageAnimation)}"];
         MnuSetDesktopBackground.Text = lang[$"{Name}.{nameof(MnuSetDesktopBackground)}"];

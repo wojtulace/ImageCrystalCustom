@@ -99,7 +99,7 @@ public partial class ViewerCanvas : DXCanvas
     private float _minZoom = 0.01f; // 1%
     private float _maxZoom = 100f; // 10_000%
     private float[] _zoomLevels = [];
-    private ZoomMode _zoomMode = ZoomMode.AutoZoom;
+    private ZoomMode _zoomMode = ZoomMode.ScaleToFit;
     private ImageInterpolation _interpolationScaleDown = ImageInterpolation.MultiSampleLinear;
     private ImageInterpolation _interpolationScaleUp = ImageInterpolation.NearestNeighbor;
 
@@ -640,7 +640,7 @@ public partial class ViewerCanvas : DXCanvas
     /// Gets, sets zoom mode.
     /// </summary>
     [Category("Zooming")]
-    [DefaultValue(ZoomMode.AutoZoom)]
+    [DefaultValue(ZoomMode.ScaleToFit)]
     public ZoomMode ZoomMode
     {
         get => _zoomMode;
@@ -2279,6 +2279,7 @@ public partial class ViewerCanvas : DXCanvas
 
 
         // get zoom factor after applying the zoom mode
+        var previousMode = _zoomMode;
         _zoomMode = mode ?? _zoomMode;
         _zoomFactor = CalculateZoomFactor(_zoomMode, SourceWidth, SourceHeight);
         _isManualZoom = isManualZoom;
@@ -2304,12 +2305,57 @@ public partial class ViewerCanvas : DXCanvas
         {
             ZoomFactor = ZoomFactor,
             IsManualZoom = _isManualZoom,
-            IsZoomModeChange = mode != _zoomMode,
+            IsZoomModeChange = mode.HasValue && mode.Value != previousMode,
             IsPreviewingImage = _isPreviewing,
             ChangeSource = zoomedByResizing ? ZoomChangeSource.SizeChanged : ZoomChangeSource.ZoomMode,
         });
     }
 
+
+    /// <summary>
+    /// Gets the current source-space scroll position (top-left of visible source rectangle).
+    /// </summary>
+    public PointF GetScrollPosition() => new(_srcRect.X, _srcRect.Y);
+
+    /// <summary>
+    /// Sets the source-space scroll position, clamped to valid image bounds.
+    /// </summary>
+    public void SetScrollPosition(float srcX, float srcY, bool requestRerender = true)
+    {
+        if (Source == ImageSource.Null || IsImageOffloaded) return;
+
+        var maxX = Math.Max(0f, SourceWidth - _srcRect.Width);
+        var maxY = Math.Max(0f, SourceHeight - _srcRect.Height);
+        _srcRect.X = Math.Clamp(srcX, 0f, maxX);
+        _srcRect.Y = Math.Clamp(srcY, 0f, maxY);
+
+        if (requestRerender) Invalidate();
+    }
+
+    /// <summary>
+    /// Anchors the viewport to the top edge of the image.
+    /// </summary>
+    public void ScrollToTop(bool centerHorizontally = true, bool requestRerender = true)
+    {
+        if (Source == ImageSource.Null || IsImageOffloaded) return;
+
+        var x = centerHorizontally
+            ? Math.Max(0f, (SourceWidth - _srcRect.Width) / 2f)
+            : _srcRect.X;
+        SetScrollPosition(x, 0f, requestRerender);
+    }
+
+    /// <summary>
+    /// Centers the viewport over the source image.
+    /// </summary>
+    public void CenterScrollPosition(bool requestRerender = true)
+    {
+        if (Source == ImageSource.Null || IsImageOffloaded) return;
+
+        var x = Math.Max(0f, (SourceWidth - _srcRect.Width) / 2f);
+        var y = Math.Max(0f, (SourceHeight - _srcRect.Height) / 2f);
+        SetScrollPosition(x, y, requestRerender);
+    }
 
     /// <summary>
     /// Forces the control to reset zoom mode and invalidate itself.

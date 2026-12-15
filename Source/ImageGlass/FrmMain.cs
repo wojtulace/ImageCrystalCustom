@@ -1188,6 +1188,7 @@ public partial class FrmMain : ThemedForm
 
     private void HandleImageProgress_Loading(ImageLoadingEventArgs e)
     {
+        SaveCurrentScrollPosition();
         _minimizedReloadCancellation?.Cancel();
         Local.IsImageError = false;
 
@@ -1267,12 +1268,20 @@ public partial class FrmMain : ThemedForm
 
             try
             {
+                // Keep viewer zoom mode synchronized with the active window/session mode.
+                if (PicMain.ZoomMode != SessionZoomMode)
+                {
+                    PicMain.ZoomMode = SessionZoomMode;
+                }
+
                 // set the main image
+                var isNewImage = e.ResetZoom || !string.Equals(_scrollPositionFilePath, e.FilePath, StringComparison.OrdinalIgnoreCase);
                 PicMain.SetImage(e.Data.ImgData,
                     autoAnimate: !e.IsViewingSeparateFrame,
                     frameIndex: e.FrameIndex,
                     resetZoom: e.ResetZoom,
                     channels: Local.ImageChannels);
+                ApplyScrollPositionForLoadedImage(e.FilePath, isNewImage);
             }
             catch (Exception ex)
             {
@@ -2104,6 +2113,7 @@ public partial class FrmMain : ThemedForm
             MnuContext.Items.Add(new ToolStripSeparator());//------------
             MnuContext.Items.Add(MenuUtils.Clone(MnuRename));
             MnuContext.Items.Add(MenuUtils.Clone(MnuMoveToRecycleBin));
+            MnuContext.Items.Add(MenuUtils.Clone(MnuUndo));
 
             MnuContext.Items.Add(new ToolStripSeparator());//------------
             MnuContext.Items.Add(MenuUtils.Clone(MnuCopyPath));
@@ -2337,6 +2347,11 @@ public partial class FrmMain : ThemedForm
         IG_PanToBottomSide();
     }
 
+    private void MnuScrollPositionMode_Click(object sender, EventArgs e)
+    {
+        IG_CycleScrollPositionMode();
+    }
+
     #endregion // Menu Panning
 
 
@@ -2503,6 +2518,11 @@ public partial class FrmMain : ThemedForm
     private void MnuDeleteFromHardDisk_Click(object sender, EventArgs e)
     {
         IG_Delete(false);
+    }
+
+    private void MnuUndo_Click(object sender, EventArgs e)
+    {
+        IG_Undo();
     }
 
     private void MnuToggleImageAnimation_Click(object sender, EventArgs e)

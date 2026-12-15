@@ -389,6 +389,9 @@ public class IgTheme : IDisposable
         var icon = ToolbarIcons.GetType().GetProperty(name ?? string.Empty)?.GetValue(ToolbarIcons);
         if (icon != null) return (icon as Bitmap, false);
 
+        if (TryCreateBuiltInToolbarIcon(name, iconHeight) is Bitmap builtInIcon)
+            return (builtInIcon, true);
+
 
         // load icon from custom file
         try
@@ -420,6 +423,88 @@ public class IgTheme : IDisposable
     public Bitmap? GetToolbarIcon(string? name, uint iconHeight)
     {
         return BHelper.RunSync(() => GetToolbarIconAsync(name, iconHeight));
+    }
+
+    private Bitmap? TryCreateBuiltInToolbarIcon(string name, uint iconHeight)
+    {
+        if (name is not ("ScrollPositionCenter" or "ScrollPositionTop" or "ScrollPositionRemember"))
+            return null;
+
+        var size = Math.Max(16, (int)iconHeight);
+        var bmp = new Bitmap(size, size);
+        try
+        {
+            using var g = Graphics.FromImage(bmp);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+            g.Clear(Color.Transparent);
+
+            var color = Colors.ToolbarTextColor.A > 0
+                ? Colors.ToolbarTextColor
+                : (Settings.IsDarkMode ? Color.White : Color.Black);
+            var stroke = Math.Max(1.5f, size / 14f);
+            using var pen = new Pen(color, stroke)
+            {
+                StartCap = System.Drawing.Drawing2D.LineCap.Round,
+                EndCap = System.Drawing.Drawing2D.LineCap.Round,
+                LineJoin = System.Drawing.Drawing2D.LineJoin.Round,
+            };
+            using var brush = new SolidBrush(color);
+
+            var pad = size * 0.14f;
+            var box = new RectangleF(pad, pad, size - pad * 2f, size - pad * 2f);
+            var cx = size * 0.5f;
+
+            if (name == "ScrollPositionCenter")
+            {
+                // Frame with centered horizontal bar (vanilla center)
+                g.DrawRectangle(pen, box.X, box.Y, box.Width, box.Height);
+                var y = size * 0.5f;
+                var barPad = size * 0.28f;
+                g.DrawLine(pen, barPad, y, size - barPad, y);
+                var dot = Math.Max(2.2f, size * 0.13f);
+                g.FillEllipse(brush, cx - dot / 2f, y - dot / 2f, dot, dot);
+            }
+            else if (name == "ScrollPositionTop")
+            {
+                // Top bar + upward arrow (always start from top)
+                var topY = size * 0.22f;
+                g.DrawLine(pen, box.Left, topY, box.Right, topY);
+                var arrowTop = size * 0.36f;
+                var arrowBottom = size * 0.82f;
+                var wing = size * 0.20f;
+                g.DrawLine(pen, cx, arrowBottom, cx, arrowTop);
+                g.DrawLine(pen, cx - wing, arrowTop + wing, cx, arrowTop);
+                g.DrawLine(pen, cx + wing, arrowTop + wing, cx, arrowTop);
+            }
+            else
+            {
+                // Bookmark silhouette (remember scroll position per photo)
+                var left = size * 0.26f;
+                var right = size * 0.74f;
+                var top = size * 0.16f;
+                var bottom = size * 0.84f;
+                var notchY = size * 0.66f;
+                PointF[] pts =
+                [
+                    new(left, top),
+                    new(right, top),
+                    new(right, bottom),
+                    new(cx, notchY),
+                    new(left, bottom),
+                ];
+                g.DrawPolygon(pen, pts);
+                var dot = Math.Max(2f, size * 0.12f);
+                g.FillEllipse(brush, cx - dot / 2f, size * 0.38f - dot / 2f, dot, dot);
+            }
+
+            return bmp;
+        }
+        catch
+        {
+            bmp.Dispose();
+            return null;
+        }
     }
 
 }

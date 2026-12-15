@@ -61,11 +61,19 @@ export type IEditApp = {
   Argument: string,
 }
 
+export type IMenuHotkeyItem = {
+  id: string,
+  label: string,
+  hotkeys: string[],
+  defaultHotkeys: string[],
+};
+
 export type IPageSettings = Record<string, any> & {
   config: Record<string, any>,
   langList: ILanguage[],
   toolList: ITool[],
   themeList: ITheme[],
+  menuHotkeyItems: IMenuHotkeyItem[],
   startUpDir: string,
   configDir: string,
   userConfigFilePath: string,

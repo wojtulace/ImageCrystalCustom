@@ -115,6 +115,7 @@ public partial class FrmSettings : WebForm
             _ = pageSettingObj.TryAdd("themeList", WebUI.ThemeList);
             _ = pageSettingObj.TryAdd("icons", WebUI.SvgIcons);
             _ = pageSettingObj.TryAdd("builtInToolbarButtons", builtInToolbarBtns);
+            _ = pageSettingObj.TryAdd("menuHotkeyItems", BuildMenuHotkeyItems());
             _ = pageSettingObj.TryAdd("config", configJsonObj);
             var pageSettingStr = BHelper.ToJson(pageSettingObj);
 
@@ -572,6 +573,44 @@ public partial class FrmSettings : WebForm
         return "null";
     }
 
+
+    private static List<object> BuildMenuHotkeyItems()
+    {
+        var defaults = FrmMain.GetDefaultMenuHotkeys();
+        var current = FrmMain.CurrentMenuHotkeys;
+        var lang = Config.Language;
+        string[] priority = [nameof(FrmMain.MnuUndo), nameof(FrmMain.MnuScrollPositionMode)];
+
+        var orderedKeys = priority
+            .Where(defaults.ContainsKey)
+            .Concat(defaults.Keys.Where(k => !priority.Contains(k, StringComparer.Ordinal)));
+
+        var items = new List<object>();
+        foreach (var id in orderedKeys)
+        {
+            if (!id.StartsWith("Mnu", StringComparison.Ordinal)) continue;
+            var langKey = $"{nameof(FrmMain)}.{id}";
+            var label = lang.TryGetValue(langKey, out var text) && !string.IsNullOrWhiteSpace(text)
+                ? text
+                : id;
+            var defaultKeys = defaults.TryGetValue(id, out var defList)
+                ? defList.Select(k => k.ToString()).ToArray()
+                : [];
+            var currentKeys = current.TryGetValue(id, out var curList)
+                ? curList.Select(k => k.ToString()).ToArray()
+                : defaultKeys;
+
+            items.Add(new
+            {
+                id,
+                label,
+                hotkeys = currentKeys,
+                defaultHotkeys = defaultKeys,
+            });
+        }
+
+        return items;
+    }
 
     /// <summary>
     /// Open hotkey picker, returns <c>string.Empty</c> if user cancels the dialog or does not press any key

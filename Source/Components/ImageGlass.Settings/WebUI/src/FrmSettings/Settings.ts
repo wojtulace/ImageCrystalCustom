@@ -125,6 +125,7 @@ export default class Settings {
     TabGallery.addEvents();
 
     TabMouse.addEvents();
+    TabKeyboard.addEvents();
     TabFileAssocs.addEvents();
     TabTools.addEvents();
     TabLanguage.addEvents();

@@ -803,6 +803,20 @@ public class ModernToolbar : ToolStrip
     /// <summary>
     /// Clears toolbar items, then adds <see cref="MainMenuButton"/>.
     /// </summary>
+    public void RefreshButtonIcon(string itemId)
+    {
+        if (Theme == null || _disposingIcons || string.IsNullOrEmpty(itemId)) return;
+        if (GetItem<ToolStripButton>(itemId) is not ToolStripButton button) return;
+
+        var key = GetIconKey(button);
+        if (_buttonIcons.TryGetValue(button, out var current)
+            && current.Key == key && ReferenceEquals(button.Image, current.Image)) return;
+
+        var loaded = BHelper.RunSync(() => key.Theme.LoadToolbarIconAsync(key.Name, key.Height));
+        SetButtonIcon(button, key, loaded.Image, loaded.OwnsImage);
+        Invalidate();
+    }
+
     public void ClearItems()
     {
         foreach (var button in _buttonIcons.Keys.ToArray()) ReleaseButtonIcon(button);

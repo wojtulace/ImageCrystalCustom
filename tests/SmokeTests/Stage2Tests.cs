@@ -1,0 +1,151 @@
+// ImageCrystal custom additions, GPL-3.0-or-later.
+using ImageGlass;
+using ImageGlass.Base;
+using ImageGlass.Base.PhotoBox;
+using ImageGlass.Base.WinApi;
+using ImageGlass.Settings;
+using ImageMagick;
+using System.Buffers.Binary;
+using System.Drawing;
+using System.IO;
+using System.Reflection;
+using System.Text;
+
+internal static partial class SmokeTests
+{
+    private static byte[] BuildWin10RecycleHeader(string originalPath, long fileSize, DateTime deletedUtc)
+    {
+        var pathBytes = Encoding.Unicode.GetBytes(originalPath + "\0");
+        var header = new byte[28 + pathBytes.Length];
+        BinaryPrimitives.WriteInt64LittleEndian(header.AsSpan(0, 8), 2);
+        BinaryPrimitives.WriteInt64LittleEndian(header.AsSpan(8, 8), fileSize);
+        BinaryPrimitives.WriteInt64LittleEndian(header.AsSpan(16, 8), deletedUtc.ToFileTimeUtc());
+        BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(24, 4), originalPath.Length + 1);
+        pathBytes.CopyTo(header, 28);
+        return header;
+    }
+
+    private static void TestStage2Features(string fixtures)
+    {
+        // 1. Default ScaleToFit & bindable Undo hotkey override
+        Config.Load();
+        Check(Config.ZoomMode == ZoomMode.ScaleToFit, "Default zoom mode is ScaleToFit (Fit to Screen)");
+
+        var defaultHotkeys = FrmMain.GetDefaultMenuHotkeys();
+        Check(defaultHotkeys.TryGetValue(nameof(FrmMain.MnuUndo), out var undoDefaults)
+            && undoDefaults.Any(k => k.KeyData == (System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Z)),
+            "MnuUndo defaults to Ctrl+Z in configurable MenuHotkeys");
+        Check(defaultHotkeys.ContainsKey(nameof(FrmMain.MnuScrollPositionMode)),
+            "MnuScrollPositionMode is registered in configurable MenuHotkeys");
+
+        var savedHotkeys = new Dictionary<string, List<Hotkey>>(Config.MenuHotkeys);
+        try
+        {
+            var dict = new Dictionary<string, string>
+            {
+                [nameof(Config.MenuHotkeys)] = BHelper.ToJson(new Dictionary<string, string[]>
+                {
+                    [nameof(FrmMain.MnuUndo)] = ["Ctrl+Alt+U"],
+                }),
+            };
+            Check(Config.SetFromJson(dict, nameof(Config.MenuHotkeys)).Done,
+                "Config.SetFromJson applies MenuHotkeys overrides");
+            var merged = Config.GetAllHotkeys(FrmMain.GetDefaultMenuHotkeys());
+            Check(merged[nameof(FrmMain.MnuUndo)].Count == 1
+                && merged[nameof(FrmMain.MnuUndo)][0].KeyData == (System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.U),
+                "Custom Undo hotkey overrides default Ctrl+Z");
+        }
+        finally
+        {
+            Config.MenuHotkeys = savedHotkeys;
+        }
+
+        // 2. Recycle Bin $I/$R parser & restore
+        var dir = Path.Combine(fixtures, "stage2-" + Guid.NewGuid().ToString("N"));
+        var binDir = Path.Combine(dir, "fake-recycle-bin");
+        Directory.CreateDirectory(binDir);
+        try
+        {
+            var deletedAt = DateTime.UtcNow;
+            var targetPath = Path.Combine(dir, "Zdjęcie [test] 1.png");
+            var headerBytes = BuildWin10RecycleHeader(targetPath, 42, deletedAt);
+            Check(RecycleBinApi.TryParseRecycleBinHeader(headerBytes, out var parsedPath, out var parsedUtc)
+                && string.Equals(parsedPath, targetPath, StringComparison.OrdinalIgnoreCase)
+                && Math.Abs((parsedUtc - deletedAt).TotalSeconds) < 1,
+                "Win10/11 Recycle Bin $I header parses Unicode path and timestamp");
+
+            var iFile = Path.Combine(binDir, "$IABC123.png");
+            var rFile = Path.Combine(binDir, "$RABC123.png");
+            File.WriteAllBytes(iFile, headerBytes);
+            File.WriteAllText(rFile, "restored-payload");
+
+            Check(RecycleBinApi.TryRestoreFromDirectory(binDir, targetPath, deletedAt, out var restoreError)
+                && restoreError == null
+                && File.Exists(targetPath)
+                && File.ReadAllText(targetPath) == "restored-payload"
+                && !File.Exists(iFile) && !File.Exists(rFile),
+                "RecycleBinApi restores recycled $R file to original path and cleans up $I");
+
+            // Refuses to overwrite existing target file
+            File.WriteAllBytes(iFile, headerBytes);
+            File.WriteAllText(rFile, "second-payload");
+            Check(!RecycleBinApi.TryRestoreFromDirectory(binDir, targetPath, deletedAt, out var existsError)
+                && !string.IsNullOrEmpty(existsError)
+                && File.ReadAllText(targetPath) == "restored-payload",
+                "RecycleBinApi refuses to overwrite an existing file at target path");
+
+            // 3. Scroll position 3-state cycle, session zoom mode & Rename Undo in FrmMain
+            var imgA = Path.Combine(dir, "original.png");
+            var imgRenamed = Path.Combine(dir, "renamed.png");
+            using (var img = new MagickImage(MagickColors.SteelBlue, 40, 200)) img.Write(imgA);
+
+            var prevScrollMode = Config.ScrollPositionMode;
+            var prevZoomMode = Config.ZoomMode;
+            using var form = new FrmMain();
+            Local.FrmMain = form;
+            try
+            {
+                _ = form.Handle;
+                form.IG_SetZoomMode(nameof(ZoomMode.ScaleToWidth));
+                Check(form.SessionZoomMode == ZoomMode.ScaleToWidth && form.PicMain.ZoomMode == ZoomMode.ScaleToWidth,
+                    "Session zoom mode tracks user-selected zoom mode");
+
+                form.IG_SetScrollPositionMode(ImageScrollPositionMode.Center, showMessage: false);
+                Check(Config.ScrollPositionMode == ImageScrollPositionMode.Center && !form.MnuScrollPositionMode.Checked,
+                    "Scroll position starts in Center (vanilla) mode");
+                form.IG_CycleScrollPositionMode();
+                Check(Config.ScrollPositionMode == ImageScrollPositionMode.Top && form.MnuScrollPositionMode.Checked,
+                    "Scroll position cycles Center -> Top");
+                form.IG_CycleScrollPositionMode();
+                Check(Config.ScrollPositionMode == ImageScrollPositionMode.Remember && form.MnuScrollPositionMode.Checked,
+                    "Scroll position cycles Top -> Remember");
+                form.IG_CycleScrollPositionMode();
+                Check(Config.ScrollPositionMode == ImageScrollPositionMode.Center && !form.MnuScrollPositionMode.Checked,
+                    "Scroll position cycles Remember -> Center");
+
+                Local.InitImageList([imgA]);
+                Local.CurrentIndex = 0;
+                File.Move(imgA, imgRenamed);
+                Local.Images.SetFileName(0, imgRenamed);
+                var recordRename = typeof(FrmMain).GetMethod("RecordUndoRename", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var hasUndoProp = typeof(FrmMain).GetProperty("HasUndoActions", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                recordRename.Invoke(form, [imgA, imgRenamed]);
+                Check((bool)hasUndoProp.GetValue(form)!, "Rename action is recorded on Undo stack");
+                form.IG_Undo();
+                Check(File.Exists(imgA) && !File.Exists(imgRenamed)
+                    && string.Equals(Local.Images.GetFilePath(0), imgA, StringComparison.OrdinalIgnoreCase),
+                    "IG_Undo restores renamed file on disk and in the image list");
+            }
+            finally
+            {
+                Config.ScrollPositionMode = prevScrollMode;
+                Config.ZoomMode = prevZoomMode;
+                Local.Images.Dispose();
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+        }
+    }
+}

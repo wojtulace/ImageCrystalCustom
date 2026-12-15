@@ -131,6 +131,8 @@ public partial class FrmMain
     /// </summary>
     public void IG_Unload()
     {
+        SaveCurrentScrollPosition();
+        _scrollPositionFilePath = null;
         SetSessionPhotoPath(null);
         // cancel the current loading image
         _loadCancelTokenSrc?.Cancel();
@@ -539,6 +541,8 @@ public partial class FrmMain
     }
 
 
+    public ZoomMode SessionZoomMode { get; private set; } = Config.ZoomMode;
+
     /// <summary>
     /// Sets the zoom mode value
     /// </summary>
@@ -546,16 +550,23 @@ public partial class FrmMain
     public void IG_SetZoomMode(string mode)
     {
         if (PicMain.IsImageOffloaded && DeferUntilFullImage(() => IG_SetZoomMode(mode))) return;
-        Config.ZoomMode = BHelper.ParseEnum<ZoomMode>(mode);
-        PicMain.ZoomMode = Config.ZoomMode;
+        var zoomMode = BHelper.ParseEnum<ZoomMode>(mode);
+        SessionZoomMode = zoomMode;
+        Config.ZoomMode = zoomMode;
+        PicMain.ZoomMode = zoomMode;
 
         // update menu items state
-        MnuAutoZoom.Checked = Config.ZoomMode == ZoomMode.AutoZoom;
-        MnuLockZoom.Checked = Config.ZoomMode == ZoomMode.LockZoom;
-        MnuScaleToWidth.Checked = Config.ZoomMode == ZoomMode.ScaleToWidth;
-        MnuScaleToHeight.Checked = Config.ZoomMode == ZoomMode.ScaleToHeight;
-        MnuScaleToFill.Checked = Config.ZoomMode == ZoomMode.ScaleToFill;
-        MnuScaleToFit.Checked = Config.ZoomMode == ZoomMode.ScaleToFit;
+        MnuAutoZoom.Checked = zoomMode == ZoomMode.AutoZoom;
+        MnuLockZoom.Checked = zoomMode == ZoomMode.LockZoom;
+        MnuScaleToWidth.Checked = zoomMode == ZoomMode.ScaleToWidth;
+        MnuScaleToHeight.Checked = zoomMode == ZoomMode.ScaleToHeight;
+        MnuScaleToFill.Checked = zoomMode == ZoomMode.ScaleToFill;
+        MnuScaleToFit.Checked = zoomMode == ZoomMode.ScaleToFit;
+
+        if (Config.ScrollPositionMode == ImageScrollPositionMode.Top && !PicMain.IsImageOffloaded)
+        {
+            PicMain.ScrollToTop();
+        }
 
 
         // update toolbar items state
@@ -1383,7 +1394,7 @@ public partial class FrmMain
         Local.ImageTransform.Clear();
 
         // reset zoom mode
-        IG_SetZoomMode(Config.ZoomMode.ToString());
+        IG_SetZoomMode(SessionZoomMode.ToString());
 
         LoadImageInfo();
     }
@@ -2067,12 +2078,15 @@ public partial class FrmMain
 
 
             // manually update the change if FileWatcher is not enabled
+            RecordUndoRename(oldFilePath, newFilePath);
             RenameSessionPhotoPath(oldFilePath, newFilePath);
+            RenameScrollPositionEntry(oldFilePath, newFilePath);
             if (!Config.EnableRealTimeFileUpdate)
             {
                 Local.Images.SetFileName(Local.CurrentIndex, newFilePath);
 
-                Gallery.Items[Local.CurrentIndex].Rename(newFilePath);
+                if (Local.CurrentIndex >= 0 && Local.CurrentIndex < Gallery.Items.Count)
+                    Gallery.Items[Local.CurrentIndex].Rename(newFilePath);
                 LoadImageInfo(ImageInfoUpdateTypes.Name | ImageInfoUpdateTypes.Path);
             }
         }
@@ -2147,6 +2161,10 @@ public partial class FrmMain
                 // A shell dialog can dispatch watcher events while deleting. Find the
                 // original path again so an event cannot make us remove its neighbour.
                 var deletedIndex = Local.Images.IndexOf(filePath);
+                if (moveToRecycleBin)
+                {
+                    RecordUndoDelete(filePath, deletedIndex >= 0 ? deletedIndex : Local.CurrentIndex);
+                }
                 if (deletedIndex >= 0)
                 {
                     Local.Images.Remove(deletedIndex);

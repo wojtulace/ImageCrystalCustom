@@ -455,6 +455,10 @@ public class IgLang : IDictionary<string, string>
             { "FrmMain.MnuPanToRightSide", "Pan image to right edge" }, //v9.0
             { "FrmMain.MnuPanToTop", "Pan image to top" }, //v9.0
             { "FrmMain.MnuPanToBottom", "Pan image to bottom" }, //v9.0
+            { "FrmMain.MnuScrollPositionMode", "Scroll position" },
+            { "FrmMain.MnuScrollPositionMode._Center", "Center (default)" },
+            { "FrmMain.MnuScrollPositionMode._Top", "Always top" },
+            { "FrmMain.MnuScrollPositionMode._Remember", "Remember" },
             #endregion // Panning
 
             #region Image
@@ -474,6 +478,13 @@ public class IgLang : IDictionary<string, string>
             { "FrmMain.MnuMoveToRecycleBin._Description", "Do you want to move this file to the Recycle bin?" }, //v3.0
             { "FrmMain.MnuDeleteFromHardDisk", "Delete permanently" }, //v3.0
             { "FrmMain.MnuDeleteFromHardDisk._Description", "Are you sure you want to permanently delete this file?" }, //v3.0
+            { "FrmMain.MnuUndo", "Undo" },
+            { "FrmMain.MnuUndo._NothingToUndo", "Nothing to undo." },
+            { "FrmMain.MnuUndo._FileNotFound", "Could not find '{0}' to undo rename." },
+            { "FrmMain.MnuUndo._TargetExists", "Cannot undo rename: '{0}' already exists." },
+            { "FrmMain.MnuUndo._RenameUndone", "Undid rename: {0}" },
+            { "FrmMain.MnuUndo._DeleteRestored", "Restored: {0}" },
+            { "FrmMain.MnuUndo._DeleteRestoreFailed", "Could not restore the deleted file from the Recycle Bin." },
             { "FrmMain.MnuExportFrames", "Export image frames…" }, //v7.5
             { "FrmMain.MnuToggleImageAnimation", "Start / stop animating image" }, //v3.0
             { "FrmMain.MnuSetDesktopBackground", "Set as Desktop background" }, //v3.0

@@ -630,7 +630,12 @@ public static class Config
     /// <summary>
     /// Gets, sets zoom mode value
     /// </summary>
-    public static ZoomMode ZoomMode { get; set; } = ZoomMode.AutoZoom;
+    public static ZoomMode ZoomMode { get; set; } = ZoomMode.ScaleToFit;
+
+    /// <summary>
+    /// Gets, sets initial scroll position mode for scrollable images.
+    /// </summary>
+    public static ImageScrollPositionMode ScrollPositionMode { get; set; } = ImageScrollPositionMode.Center;
 
     /// <summary>
     /// Gets, sets the interpolation mode to render the viewing image when the zoom factor is <c>less than or equals 100%</c>.
@@ -820,6 +825,7 @@ public static class Config
         ImageLoadingOrder = items.GetValueEx(nameof(ImageLoadingOrder), ImageLoadingOrder);
         ImageLoadingOrderType = items.GetValueEx(nameof(ImageLoadingOrderType), ImageLoadingOrderType);
         ZoomMode = items.GetValueEx(nameof(ZoomMode), ZoomMode);
+        ScrollPositionMode = items.GetValueEx(nameof(ScrollPositionMode), ScrollPositionMode);
         ImageInterpolationScaleDown = items.GetValueEx(nameof(ImageInterpolationScaleDown), ImageInterpolationScaleDown);
         ImageInterpolationScaleUp = items.GetValueEx(nameof(ImageInterpolationScaleUp), ImageInterpolationScaleUp);
         AfterEditingAction = items.GetValueEx(nameof(AfterEditingAction), AfterEditingAction);
@@ -1272,6 +1278,7 @@ public static class Config
         _ = settings.TryAdd(nameof(ImageLoadingOrder), ImageLoadingOrder.ToString());
         _ = settings.TryAdd(nameof(ImageLoadingOrderType), ImageLoadingOrderType.ToString());
         _ = settings.TryAdd(nameof(ZoomMode), ZoomMode.ToString());
+        _ = settings.TryAdd(nameof(ScrollPositionMode), ScrollPositionMode.ToString());
         _ = settings.TryAdd(nameof(ImageInterpolationScaleDown), ImageInterpolationScaleDown);
         _ = settings.TryAdd(nameof(ImageInterpolationScaleUp), ImageInterpolationScaleUp);
         _ = settings.TryAdd(nameof(AfterEditingAction), AfterEditingAction.ToString());
@@ -1504,10 +1511,7 @@ public static class Config
             var dict = BHelper.ParseJson<Dictionary<string, string[]>>(newValue);
             if (dict != null)
             {
-                foreach (var key in dict.Keys)
-                {
-                    // Config.MenuHotkeys[key] = 
-                }
+                Config.MenuHotkeys = ParseHotkeys(dict);
                 Done = true;
             }
         }

@@ -49,6 +49,7 @@ if (!window._pageSettings) {
     defaultPhotoSessionFolder: '',
     defaultThemeDir: '',
     defaultImageInfoTags: [],
+    menuHotkeyItems: [],
     FILE_MACRO: '',
   };
 }

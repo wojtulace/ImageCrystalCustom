@@ -151,6 +151,7 @@ public partial class FrmMain
         void RenameAction()
         {
             RenameSessionPhotoPath(oldFilePath, newFilePath);
+            RenameScrollPositionEntry(oldFilePath, newFilePath);
             // Rename file in image list
             Local.Images.SetFileName(imgIndex, newFilePath);
 
@@ -158,10 +159,11 @@ public partial class FrmMain
             LoadImageInfo(ImageInfoUpdateTypes.Name | ImageInfoUpdateTypes.Path);
 
             // Rename image in gallery
-            Gallery.Items[imgIndex].Rename(newFilePath);
+            if (imgIndex >= 0 && imgIndex < Gallery.Items.Count)
+                Gallery.Items[imgIndex].Rename(newFilePath);
 
             // User renamed the initial file - update in case of list reload
-            if (oldFilePath == Local.InitialInputPath)
+            if (string.Equals(oldFilePath, Local.InitialInputPath, StringComparison.OrdinalIgnoreCase))
                 Local.InitialInputPath = newFilePath;
         }
     }

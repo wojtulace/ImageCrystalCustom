@@ -86,6 +86,7 @@ namespace ImageGlass
             MnuPanToRightSide = new ToolStripMenuItem();
             MnuPanToTop = new ToolStripMenuItem();
             MnuPanToBottom = new ToolStripMenuItem();
+            MnuScrollPositionMode = new ToolStripMenuItem();
             MnuImage = new ToolStripMenuItem();
             MnuViewChannels = new ToolStripMenuItem();
             MnuViewChannelRed = new ToolStripMenuItem();
@@ -110,6 +111,7 @@ namespace ImageGlass
             MnuRename = new ToolStripMenuItem();
             MnuMoveToRecycleBin = new ToolStripMenuItem();
             MnuDeleteFromHardDisk = new ToolStripMenuItem();
+            MnuUndo = new ToolStripMenuItem();
             toolStripMenuItem18 = new ToolStripSeparator();
             MnuToggleImageAnimation = new ToolStripMenuItem();
             MnuExportFrames = new ToolStripMenuItem();
@@ -500,7 +502,7 @@ namespace ImageGlass
             // 
             // MnuPanning
             // 
-            MnuPanning.DropDownItems.AddRange(new ToolStripItem[] { MnuPanLeft, MnuPanRight, MnuPanUp, MnuPanDown, toolStripSeparator3, MnuPanToLeftSide, MnuPanToRightSide, MnuPanToTop, MnuPanToBottom });
+            MnuPanning.DropDownItems.AddRange(new ToolStripItem[] { MnuPanLeft, MnuPanRight, MnuPanUp, MnuPanDown, toolStripSeparator3, MnuPanToLeftSide, MnuPanToRightSide, MnuPanToTop, MnuPanToBottom, MnuScrollPositionMode });
             MnuPanning.Image = (Image)resources.GetObject("MnuPanning.Image");
             MnuPanning.ImageAlign = ContentAlignment.MiddleLeft;
             MnuPanning.ImageScaling = ToolStripItemImageScaling.None;
@@ -569,9 +571,16 @@ namespace ImageGlass
             MnuPanToBottom.Text = "[Pan image to the bottom]";
             MnuPanToBottom.Click += MnuPanToBottom_Click;
             // 
+            // MnuScrollPositionMode
+            // 
+            MnuScrollPositionMode.Name = "MnuScrollPositionMode";
+            MnuScrollPositionMode.Size = new Size(224, 22);
+            MnuScrollPositionMode.Text = "[Scroll position]";
+            MnuScrollPositionMode.Click += MnuScrollPositionMode_Click;
+            // 
             // MnuImage
             // 
-            MnuImage.DropDownItems.AddRange(new ToolStripItem[] { MnuLoadingOrders, MnuViewChannels, MnuInvertColors, toolStripMenuItem16, MnuRotateLeft, MnuRotateRight, MnuFlipHorizontal, MnuFlipVertical, toolStripMenuItem17, MnuRename, MnuMoveToRecycleBin, MnuDeleteFromHardDisk, toolStripMenuItem18, MnuToggleImageAnimation, MnuExportFrames, MnuSetDesktopBackground, MnuSetLockScreen, MnuOpenLocation, toolStripSeparator1, MnuImageProperties });
+            MnuImage.DropDownItems.AddRange(new ToolStripItem[] { MnuLoadingOrders, MnuViewChannels, MnuInvertColors, toolStripMenuItem16, MnuRotateLeft, MnuRotateRight, MnuFlipHorizontal, MnuFlipVertical, toolStripMenuItem17, MnuRename, MnuMoveToRecycleBin, MnuDeleteFromHardDisk, MnuUndo, toolStripMenuItem18, MnuToggleImageAnimation, MnuExportFrames, MnuSetDesktopBackground, MnuSetLockScreen, MnuOpenLocation, toolStripSeparator1, MnuImageProperties });
             MnuImage.Image = (Image)resources.GetObject("MnuImage.Image");
             MnuImage.ImageAlign = ContentAlignment.MiddleLeft;
             MnuImage.ImageScaling = ToolStripItemImageScaling.None;
@@ -754,6 +763,13 @@ namespace ImageGlass
             MnuDeleteFromHardDisk.Size = new Size(233, 22);
             MnuDeleteFromHardDisk.Text = "[Delete from hard disk]";
             MnuDeleteFromHardDisk.Click += MnuDeleteFromHardDisk_Click;
+            // 
+            // MnuUndo
+            // 
+            MnuUndo.Name = "MnuUndo";
+            MnuUndo.Size = new Size(233, 22);
+            MnuUndo.Text = "[Undo]";
+            MnuUndo.Click += MnuUndo_Click;
             // 
             // toolStripMenuItem18
             // 
@@ -1321,6 +1337,7 @@ namespace ImageGlass
         public ToolStripMenuItem MnuRename;
         public ToolStripMenuItem MnuMoveToRecycleBin;
         public ToolStripMenuItem MnuDeleteFromHardDisk;
+        public ToolStripMenuItem MnuUndo;
         private ToolStripSeparator toolStripMenuItem18;
         public ToolStripMenuItem MnuToggleImageAnimation;
         public ToolStripMenuItem MnuExportFrames;
@@ -1363,6 +1380,7 @@ namespace ImageGlass
         public ToolStripMenuItem MnuPanToRightSide;
         public ToolStripMenuItem MnuPanToTop;
         public ToolStripMenuItem MnuPanToBottom;
+        public ToolStripMenuItem MnuScrollPositionMode;
         public Viewer.ViewerCanvas PicMain;
         public UI.ModernToolbar Toolbar;
         public Gallery.ImageGallery Gallery;

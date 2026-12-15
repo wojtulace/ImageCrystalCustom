@@ -190,6 +190,12 @@ public class Local
             Image = nameof(Config.Theme.ToolbarIcons.ScaleToWidth),
             OnClick = new(nameof(FrmMain.MnuScaleToWidth)),
         },
+        new() // MnuScrollPositionMode
+        {
+            Id = $"Btn_{nameof(FrmMain.MnuScrollPositionMode)}",
+            Image = "ScrollPositionCenter",
+            OnClick = new(nameof(FrmMain.MnuScrollPositionMode)),
+        },
         new() // MnuSlideshow
         {
             Id = $"Btn_{nameof(FrmMain.MnuSlideshow)}",
@@ -251,6 +257,7 @@ public class Local
         $"Btn_{nameof(FrmMain.MnuScaleToHeight)}",
         $"Btn_{nameof(FrmMain.MnuScaleToFit)}",
         $"Btn_{nameof(FrmMain.MnuScaleToFill)}",
+        $"Btn_{nameof(FrmMain.MnuScrollPositionMode)}",
 
         nameof(ToolbarItemModelType.Separator),
         $"Btn_{nameof(FrmMain.MnuRefresh)}",
@@ -811,6 +818,7 @@ public class Local
         var updateAppearance = false;
         var updateTheme = false;
         var updateLayout = false;
+        var updateMenuHotkeys = false;
 
 
         // Tab General
@@ -999,6 +1007,11 @@ public class Local
         #region Tab Mouse & Keyboard
 
         _ = Config.SetFromJson(dict, nameof(Config.MouseWheelActions));
+        if (Config.SetFromJson(dict, nameof(Config.MenuHotkeys)).Done)
+        {
+            FrmMain.CurrentMenuHotkeys = Config.GetAllHotkeys(FrmMain.GetDefaultMenuHotkeys());
+            updateMenuHotkeys = true;
+        }
 
         #endregion // Tab Mouse & Keyboard
 
@@ -1017,7 +1030,8 @@ public class Local
         if (Config.SetFromJson(dict, nameof(Config.Tools)).Done)
         {
             // update hotkeys list
-            FrmMain.CurrentMenuHotkeys = Config.GetAllHotkeys(FrmMain.CurrentMenuHotkeys);
+            FrmMain.CurrentMenuHotkeys = Config.GetAllHotkeys(FrmMain.GetDefaultMenuHotkeys());
+            updateMenuHotkeys = true;
 
             // update extenal tools menu
             Local.FrmMain.LoadExternalTools();
@@ -1059,6 +1073,7 @@ public class Local
         if (updateAppearance) requests |= UpdateRequests.Appearance;
         if (updateTheme) requests |= UpdateRequests.Theme;
         if (updateLayout) requests |= UpdateRequests.Layout;
+        if (updateMenuHotkeys) requests |= UpdateRequests.MenuHotkeys;
 
         // request to update the UI changes
         Local.UpdateFrmMain(requests, onUpdated);

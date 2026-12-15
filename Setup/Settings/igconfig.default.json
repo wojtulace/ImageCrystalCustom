@@ -13,6 +13,8 @@
     "Description": "ImageCrystal portable defaults"
   },
   "ImageInterpolationScaleUp": "HighQualityBicubic",
+  "ZoomMode": "ScaleToFit",
+  "ScrollPositionMode": "Center",
   "ColorProfile": "CurrentMonitorProfile",
   "ShouldUseColorProfileForAll": true,
   "ShowWelcomeImage": false

@@ -35,6 +35,20 @@ public enum ZoomMode
 
 
 /// <summary>
+/// Initial scroll position mode when viewing scrollable images.
+/// </summary>
+public enum ImageScrollPositionMode
+{
+    /// <summary>Center the image (vanilla behavior).</summary>
+    Center = 0,
+    /// <summary>Always start from the top edge of the image.</summary>
+    Top = 1,
+    /// <summary>Remember and restore the scroll position per image during the session.</summary>
+    Remember = 2,
+}
+
+
+/// <summary>
 /// Interpolation modes.
 /// These values are based on <see cref="D2Phap.InterpolationMode"/>.
 /// </summary>
