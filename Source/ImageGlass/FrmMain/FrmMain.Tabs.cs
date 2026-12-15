@@ -63,6 +63,7 @@ public partial class FrmMain
 
         TabBar.TabSelected += (_, e) => SwitchToTab(e.Index);
         TabBar.TabCloseRequested += (_, e) => IG_CloseTab(e.Index);
+        TabBar.TabMoved += (_, e) => MoveTab(e.OldIndex, e.NewIndex, syncTabBar: false);
         TabBar.NewTabRequested += (_, _) => IG_NewTab();
         TabBar.FilesDropped += (_, e) => OpenFilesInNewTabs(e.FilePaths);
 
@@ -217,30 +218,23 @@ public partial class FrmMain
 
     private (Rectangle Hotspot, Rectangle Overlay) GetTabBarPeekRegions()
     {
-        var (dock, order) = GetConfiguredTabBarLayout();
+        var (dock, _) = GetConfiguredTabBarLayout();
         var w = Math.Max(0, ClientSize.Width);
         var h = Math.Max(0, ClientSize.Height);
         var barH = TabBar.Height;
-        var hotspotH = this.ScaleToDpi(14);
 
         if (dock == DockStyle.Bottom)
         {
-            var isOuterEdge = order == 0 || (!Gallery.Visible && !ToolbarContext.Visible);
-            var bottomAnchor = isOuterEdge ? h : Math.Clamp(PicMain.Bottom, barH, h);
+            var bottomAnchor = Math.Clamp(PicMain.Bottom, barH, h);
             var overlayY = Math.Max(0, bottomAnchor - barH);
-            var hotspotY = Math.Clamp(bottomAnchor - hotspotH, 0, Math.Max(0, h - hotspotH));
-            return (
-                new Rectangle(0, hotspotY, w, hotspotH),
-                new Rectangle(0, overlayY, w, barH));
+            var rect = new Rectangle(0, overlayY, w, barH);
+            return (rect, rect);
         }
         else
         {
-            var isOuterEdge = order == 0 || !Toolbar.Visible;
-            var topAnchor = isOuterEdge ? 0 : Math.Clamp(PicMain.Top, 0, Math.Max(0, h - barH));
-            var hotspotY = Math.Max(0, topAnchor - (isOuterEdge ? 0 : this.ScaleToDpi(4)));
-            return (
-                new Rectangle(0, hotspotY, w, hotspotH),
-                new Rectangle(0, topAnchor, w, barH));
+            var topAnchor = Math.Clamp(PicMain.Top, 0, Math.Max(0, h - barH));
+            var rect = new Rectangle(0, topAnchor, w, barH);
+            return (rect, rect);
         }
     }
 
@@ -585,6 +579,38 @@ public partial class FrmMain
     {
         if (_tabs.Count < 2) return;
         SwitchToTab((_activeTabIndex - 1 + _tabs.Count) % _tabs.Count);
+    }
+
+    /// <summary>
+    /// Reorders a tab from <paramref name="oldIndex"/> to <paramref name="newIndex"/>
+    /// without reloading the displayed image.
+    /// </summary>
+    public void MoveTab(int oldIndex, int newIndex, bool syncTabBar = true)
+    {
+        if (oldIndex < 0 || oldIndex >= _tabs.Count || newIndex < 0 || newIndex >= _tabs.Count || oldIndex == newIndex)
+            return;
+
+        var moved = _tabs[oldIndex];
+        _tabs.RemoveAt(oldIndex);
+        _tabs.Insert(newIndex, moved);
+
+        if (_activeTabIndex == oldIndex)
+        {
+            _activeTabIndex = newIndex;
+        }
+        else if (oldIndex < _activeTabIndex && newIndex >= _activeTabIndex)
+        {
+            _activeTabIndex--;
+        }
+        else if (oldIndex > _activeTabIndex && newIndex <= _activeTabIndex)
+        {
+            _activeTabIndex++;
+        }
+
+        if (syncTabBar)
+        {
+            RefreshTabBarItems();
+        }
     }
 
     /// <summary>

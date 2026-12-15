@@ -2709,10 +2709,6 @@ public partial class FrmMain
                 // Show toolbar
                 IG_ToggleToolbar(true);
             }
-            if (hideToolbar)
-            {
-                UpdateTabBarLayoutAndVisibility(performLayout: false);
-            }
             if (hideThumbnails && Config.ShowGallery)
             {
                 // Show thumbnail
@@ -2720,6 +2716,11 @@ public partial class FrmMain
             }
 
             ResumeLayout(false);
+
+            if (hideToolbar)
+            {
+                UpdateTabBarLayoutAndVisibility(performLayout: true);
+            }
 
             // renable free moving
             IG_SetWindowMoveable(true);

@@ -19,6 +19,12 @@ public sealed class TabFilesDroppedEventArgs(string[] filePaths) : EventArgs
     public string[] FilePaths { get; } = filePaths;
 }
 
+public sealed class TabMovedEventArgs(int oldIndex, int newIndex) : EventArgs
+{
+    public int OldIndex { get; } = oldIndex;
+    public int NewIndex { get; } = newIndex;
+}
+
 /// <summary>
 /// Windows 11-style themed tab strip supporting hover-only mouse wheel scroll,
 /// touch drag scrolling, middle-click close, and file drag-and-drop.
@@ -58,7 +64,7 @@ public class ModernTabBar : Control
     private int _scrollOffset;
     private int _maxScrollOffset;
 
-    // Drag / touch scroll state
+    // Drag / touch scroll & mouse tab-reorder state
     private bool _isPointerDragging;
     private bool _pointerDragMoved;
     private uint _activeTouchPointerId;
@@ -67,6 +73,10 @@ public class ModernTabBar : Control
     private int _leftDownTabIndex = -1;
     private int _leftDownCloseIndex = -1;
     private bool _leftDownNewTab;
+    private int _reorderingTabIndex = -1;
+    private bool _isReordering;
+    private int _reorderGrabOffsetX;
+    private int _reorderCurrentX;
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public IgTheme? Theme { get; set; }
@@ -97,10 +107,11 @@ public class ModernTabBar : Control
 
     public IReadOnlyList<ModernTabItem> Tabs => _tabs;
 
-    public bool IsDraggingOrTouching => _isPointerDragging;
+    public bool IsDraggingOrTouching => _isPointerDragging || _isReordering;
 
     public event EventHandler<TabIndexEventArgs>? TabSelected;
     public event EventHandler<TabIndexEventArgs>? TabCloseRequested;
+    public event EventHandler<TabMovedEventArgs>? TabMoved;
     public event EventHandler? NewTabRequested;
     public event EventHandler<TabFilesDroppedEventArgs>? FilesDropped;
 
@@ -323,21 +334,89 @@ public class ModernTabBar : Control
     {
         base.OnMouseMove(e);
 
-        if (_isPointerDragging && _activeTouchPointerId == 0 && e.Button == MouseButtons.Left)
+        if (_reorderingTabIndex >= 0 && _activeTouchPointerId == 0 && e.Button == MouseButtons.Left)
         {
             var dx = e.X - _dragStartX;
-            if (!_pointerDragMoved && Math.Abs(dx) >= this.ScaleToDpi(8))
+            if (!_isReordering && Math.Abs(dx) >= this.ScaleToDpi(6))
             {
-                _pointerDragMoved = true;
+                _isReordering = true;
+                Capture = true;
+                if (_reorderingTabIndex != _selectedIndex)
+                {
+                    TabSelected?.Invoke(this, new(_reorderingTabIndex));
+                }
             }
-            if (_pointerDragMoved && _maxScrollOffset > 0)
+
+            if (_isReordering && _reorderingTabIndex >= 0 && _reorderingTabIndex < _tabRects.Count)
             {
-                SetScrollOffset(_dragStartScrollOffset - dx);
+                _reorderCurrentX = e.X;
+
+                // Auto-scroll strip when dragging near left/right edges of an overflowing tab bar
+                var edgeZone = this.ScaleToDpi(24);
+                if (_maxScrollOffset > 0)
+                {
+                    if (e.X < _stripViewport.Left + edgeZone)
+                        SetScrollOffset(_scrollOffset - this.ScaleToDpi(10));
+                    else if (e.X > _stripViewport.Right - edgeZone)
+                        SetScrollOffset(_scrollOffset + this.ScaleToDpi(10));
+                }
+
+                var draggedWidth = _tabRects[_reorderingTabIndex].Width;
+                var dragLeft = Math.Clamp(_reorderCurrentX - _reorderGrabOffsetX,
+                    _stripViewport.Left,
+                    Math.Max(_stripViewport.Left, _stripViewport.Right - draggedWidth));
+                var dragMidX = dragLeft + draggedWidth / 2;
+
+                if (_reorderingTabIndex > 0)
+                {
+                    var prevRect = _tabRects[_reorderingTabIndex - 1];
+                    if (dragMidX < prevRect.Left + prevRect.Width / 2)
+                    {
+                        SwapTabVisualOrder(_reorderingTabIndex, _reorderingTabIndex - 1);
+                        _reorderingTabIndex--;
+                    }
+                }
+                if (_reorderingTabIndex < _tabs.Count - 1)
+                {
+                    var nextRect = _tabRects[_reorderingTabIndex + 1];
+                    if (dragMidX > nextRect.Left + nextRect.Width / 2)
+                    {
+                        SwapTabVisualOrder(_reorderingTabIndex, _reorderingTabIndex + 1);
+                        _reorderingTabIndex++;
+                    }
+                }
+
+                Invalidate();
                 return;
             }
         }
 
         UpdateHoverState(e.Location);
+    }
+
+    private void SwapTabVisualOrder(int fromIndex, int toIndex)
+    {
+        if (fromIndex < 0 || fromIndex >= _tabs.Count || toIndex < 0 || toIndex >= _tabs.Count || fromIndex == toIndex)
+            return;
+
+        (_tabs[fromIndex], _tabs[toIndex]) = (_tabs[toIndex], _tabs[fromIndex]);
+
+        if (_selectedIndex == fromIndex) _selectedIndex = toIndex;
+        else if (_selectedIndex == toIndex) _selectedIndex = fromIndex;
+
+        RecalculateLayout();
+        TabMoved?.Invoke(this, new(fromIndex, toIndex));
+    }
+
+    protected override void OnMouseCaptureChanged(EventArgs e)
+    {
+        base.OnMouseCaptureChanged(e);
+        if (_isReordering)
+        {
+            _isReordering = false;
+            _reorderingTabIndex = -1;
+            Invalidate();
+        }
     }
 
     protected override void OnMouseLeave(EventArgs e)
@@ -367,13 +446,18 @@ public class ModernTabBar : Control
             _leftDownTabIndex = HitTestTab(e.Location);
             _leftDownNewTab = _newTabRect.Contains(e.Location);
 
-            if (_maxScrollOffset > 0 && _stripViewport.Contains(e.Location) && _leftDownCloseIndex < 0)
+            if (_leftDownTabIndex >= 0 && _leftDownCloseIndex < 0 && _tabs.Count > 1)
             {
-                _isPointerDragging = true;
-                _pointerDragMoved = false;
-                _activeTouchPointerId = 0;
+                _reorderingTabIndex = _leftDownTabIndex;
+                _isReordering = false;
                 _dragStartX = e.X;
-                _dragStartScrollOffset = _scrollOffset;
+                _reorderCurrentX = e.X;
+                _reorderGrabOffsetX = e.X - _tabRects[_leftDownTabIndex].Left;
+            }
+            else
+            {
+                _reorderingTabIndex = -1;
+                _isReordering = false;
             }
         }
     }
@@ -396,6 +480,17 @@ public class ModernTabBar : Control
 
         if (e.Button == MouseButtons.Left)
         {
+            var wasReordered = _isReordering;
+            _isReordering = false;
+            _reorderingTabIndex = -1;
+            if (Capture) Capture = false;
+
+            if (wasReordered)
+            {
+                Invalidate();
+                return;
+            }
+
             var wasDragged = _isPointerDragging && _pointerDragMoved;
             _isPointerDragging = false;
             _pointerDragMoved = false;
@@ -568,12 +663,11 @@ public class ModernTabBar : Control
         var prevClip = g.Clip;
         g.SetClip(_stripViewport);
 
-        for (var i = 0; i < _tabs.Count; i++)
+        void DrawSingleTab(int i, Rectangle rect, Rectangle closeRect, bool forceElevated)
         {
-            var rect = _tabRects[i];
-            if (rect.Right < _stripViewport.Left || rect.Left > _stripViewport.Right) continue;
+            if (rect.Right < _stripViewport.Left || rect.Left > _stripViewport.Right) return;
 
-            var isActive = i == _selectedIndex;
+            var isActive = i == _selectedIndex || forceElevated;
             var isHovered = i == _hoveredTabIndex;
 
             if (isActive || isHovered)
@@ -596,7 +690,7 @@ public class ModernTabBar : Control
                     g.FillRectangle(accentBrush, barRect);
                 }
             }
-            else if (i > 0 && i - 1 != _selectedIndex && i - 1 != _hoveredTabIndex)
+            else if (i > 0 && i - 1 != _selectedIndex && i - 1 != _hoveredTabIndex && !_isReordering)
             {
                 using var sepPen = new Pen(separatorColor, 1f);
                 var sepPad = this.ScaleToDpi(6);
@@ -604,7 +698,6 @@ public class ModernTabBar : Control
             }
 
             // Tab title
-            var closeRect = _closeRects[i];
             var textPadL = this.ScaleToDpi(10);
             var textPadR = this.ScaleToDpi(4);
             var textRect = new Rectangle(
@@ -624,7 +717,7 @@ public class ModernTabBar : Control
             // Close 'x' button (shown on active or hovered tab)
             if (isActive || isHovered)
             {
-                if (_hoveredCloseIndex == i)
+                if (!forceElevated && _hoveredCloseIndex == i)
                 {
                     using var closeBg = new SolidBrush(closeHoverBg);
                     g.FillEllipse(closeBg, closeRect);
@@ -637,6 +730,26 @@ public class ModernTabBar : Control
                 g.DrawLine(glyphPen, closeRect.Left + glyphPad, closeRect.Top + glyphPad, closeRect.Right - glyphPad, closeRect.Bottom - glyphPad);
                 g.DrawLine(glyphPen, closeRect.Right - glyphPad, closeRect.Top + glyphPad, closeRect.Left + glyphPad, closeRect.Bottom - glyphPad);
             }
+        }
+
+        for (var i = 0; i < _tabs.Count; i++)
+        {
+            if (_isReordering && i == _reorderingTabIndex) continue;
+            DrawSingleTab(i, _tabRects[i], _closeRects[i], forceElevated: false);
+        }
+
+        // Draw dragged tab floating smoothly on top of other tabs
+        if (_isReordering && _reorderingTabIndex >= 0 && _reorderingTabIndex < _tabRects.Count)
+        {
+            var baseRect = _tabRects[_reorderingTabIndex];
+            var baseClose = _closeRects[_reorderingTabIndex];
+            var dragLeft = Math.Clamp(_reorderCurrentX - _reorderGrabOffsetX,
+                _stripViewport.Left,
+                Math.Max(_stripViewport.Left, _stripViewport.Right - baseRect.Width));
+            var shiftX = dragLeft - baseRect.Left;
+            var dragRect = new Rectangle(dragLeft, baseRect.Top, baseRect.Width, baseRect.Height);
+            var dragClose = new Rectangle(baseClose.Left + shiftX, baseClose.Top, baseClose.Width, baseClose.Height);
+            DrawSingleTab(_reorderingTabIndex, dragRect, dragClose, forceElevated: true);
         }
 
         g.Clip = prevClip;

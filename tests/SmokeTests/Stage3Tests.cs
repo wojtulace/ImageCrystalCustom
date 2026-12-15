@@ -129,6 +129,18 @@ internal static partial class SmokeTests
                 form.OpenPathInSmartTab(f1, disposeForegroundShell: true);
                 Check(form.TabCount == 3 && form.ActiveTabIndex == 1,
                     "OpenPathInSmartTab switches to the existing tab instead of duplicating an already-open file");
+
+                // Drag-to-reorder MoveTab updates active tab index and TabBar item order without reloading
+                var idBefore = form.TabBar.Tabs[1].Id;
+                form.MoveTab(1, 0);
+                Check(form.ActiveTabIndex == 0 && form.TabBar.Tabs[0].Id == idBefore,
+                    "MoveTab reorders tabs and keeps the active tab tracked");
+
+                // Auto-hide peek hitbox covers the full 2D height of the tab bar (not a skinny edge line)
+                var peekMethod = typeof(FrmMain).GetMethod("GetTabBarPeekRegions", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var regions = ((System.Drawing.Rectangle Hotspot, System.Drawing.Rectangle Overlay))peekMethod.Invoke(form, null)!;
+                Check(regions.Hotspot == regions.Overlay && regions.Hotspot.Height == form.TabBar.Height,
+                    "Auto-hide TabBar hitbox matches the full 2D area of the tab bar");
             }
             finally
             {

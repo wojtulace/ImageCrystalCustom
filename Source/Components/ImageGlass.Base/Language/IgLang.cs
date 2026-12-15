@@ -793,7 +793,7 @@ public class IgLang : IDictionary<string, string>
 
             #region Tab Toolbar
             // Toolbar > Toolbar
-            { "FrmSettings.Toolbar._HideToolbarInFullscreen", "Hide toolbar in Full Screen mode" },
+            { "FrmSettings.Toolbar._HideToolbarInFullscreen", "Hide toolbar and tab bar in Full Screen mode" },
             { "FrmSettings.Toolbar._EnableCenterToolbar", "Use center alignment for toolbar" },
             { "FrmSettings.Toolbar._ToolbarIconHeight", "Toolbar icon size" },
 

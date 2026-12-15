@@ -983,7 +983,11 @@ public class Local
         // Tab Toolbar
         #region Tab Toolbar
 
-        _ = Config.SetFromJson(dict, nameof(Config.HideToolbarInFullscreen));
+        if (Config.SetFromJson(dict, nameof(Config.HideToolbarInFullscreen)).Done && Config.EnableFullScreen)
+        {
+            Local.FrmMain.IG_ToggleToolbar(!Config.HideToolbarInFullscreen);
+            Local.FrmMain.IG_ToggleTabBar(!Config.HideToolbarInFullscreen);
+        }
         if (Config.SetFromJson(dict, nameof(Config.EnableCenterToolbar)).Done) { updateToolbarAlignment = true; }
         if (Config.SetFromJson(dict, nameof(Config.ToolbarIconHeight)).Done) { updateToolbarIcons = true; }
         if (Config.SetFromJson(dict, nameof(Config.ToolbarButtons)).Done) { updateToolbarButtons = true; }
