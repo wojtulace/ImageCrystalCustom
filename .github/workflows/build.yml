@@ -8,6 +8,7 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -35,6 +36,7 @@ jobs:
 
       - name: Run SmokeTests (best-effort on headless runner)
         continue-on-error: true
+        timeout-minutes: 4
         shell: pwsh
         run: |
           $outputPath = (Resolve-Path artifacts\ImageCrystal-win-x64).Path

@@ -35,14 +35,16 @@ internal static partial class SmokeTests
             TestBitmapConversion();
             TestAlphaOutput();
             TestNavigation(dir);
+            SynchronizationContext.SetSynchronizationContext(null);
             TestMemoryProbe();
-            TestHeaderReuseAsync(dir).GetAwaiter().GetResult();
-            TestMislabeledFilesAsync(dir).GetAwaiter().GetResult();
+            Task.Run(() => TestHeaderReuseAsync(dir)).GetAwaiter().GetResult();
+            Task.Run(() => TestMislabeledFilesAsync(dir)).GetAwaiter().GetResult();
             TestToolbarIcons(dir);
             TestPhotoSessionViewer(dir);
             TestMinimizedPhoto(dir, ".jpg");
             TestMinimizedPhoto(dir, ".png");
             TestMinimizedPhoto(dir, ".jpg", minimizeDuringLoad: true);
+            SynchronizationContext.SetSynchronizationContext(null);
             TestPhotoSessionsAsync(dir).GetAwaiter().GetResult();
             TestPhotoPreferences(dir);
             Task.Run(() => TestPhotoSessionRestoreAsync(dir)).GetAwaiter().GetResult();
