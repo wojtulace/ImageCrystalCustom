@@ -134,25 +134,17 @@ internal static partial class SmokeTests
                 Check(Config.SetFromJson(zoomDict, nameof(Config.ZoomMode)).Done && Config.ZoomMode == ZoomMode.ScaleToFit,
                     "Config.SetFromJson applies default startup ZoomMode");
 
-                // Scroll position snapshot store preserves per-file scroll coordinates & rename remapping
-                var snapshotType = typeof(FrmMain).GetNestedType("ScrollPositionSnapshot", BindingFlags.NonPublic)!;
-                var recordScroll = typeof(FrmMain).GetMethod("RecordScrollPosition", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                var tryGetScroll = typeof(FrmMain).GetMethod("TryGetSavedScrollPosition", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                var renameScroll = typeof(FrmMain).GetMethod("RenameScrollPositionEntry", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                var sampleSnapshot = Activator.CreateInstance(snapshotType, new PointF(12.5f, 345f), 2.25f, true)!;
-                recordScroll.Invoke(form, [imgA, sampleSnapshot]);
-                var lookupArgs = new object?[] { imgA, null };
-                var foundA = (bool)tryGetScroll.Invoke(form, lookupArgs)!;
-                var posA = (PointF)snapshotType.GetProperty("Position")!.GetValue(lookupArgs[1])!;
-                var zoomA = (float)snapshotType.GetProperty("ZoomFactor")!.GetValue(lookupArgs[1])!;
-                Check(foundA && Math.Abs(posA.X - 12.5f) < 0.01f && Math.Abs(posA.Y - 345f) < 0.01f && Math.Abs(zoomA - 2.25f) < 0.01f,
-                    "Scroll position store records coordinates and manual zoom factor per image");
-                renameScroll.Invoke(form, [imgA, imgRenamed]);
-                var lookupRenamed = new object?[] { imgRenamed, null };
-                var foundRenamed = (bool)tryGetScroll.Invoke(form, lookupRenamed)!;
-                var posRenamed = (PointF)snapshotType.GetProperty("Position")!.GetValue(lookupRenamed[1])!;
-                Check(foundRenamed && Math.Abs(posRenamed.Y - 345f) < 0.01f,
-                    "Scroll position store remaps saved entry when image is renamed");
+                // Cross-image remembered scroll ratio preserves each scrollable axis without clobbering unscrollable axes
+                var recordRatio = typeof(FrmMain).GetMethod("RecordRememberedScrollRatio", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                var getRatio = typeof(FrmMain).GetMethod("GetRememberedScrollRatio", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                recordRatio.Invoke(form, [null, 0.85f]);
+                var ratio1 = ((float X, float Y))getRatio.Invoke(form, null)!;
+                Check(Math.Abs(ratio1.X - 0.5f) < 0.001f && Math.Abs(ratio1.Y - 0.85f) < 0.001f,
+                    "Remembered scroll ratio updates vertical position while keeping unscrollable horizontal axis centered");
+                recordRatio.Invoke(form, [0.25f, null]);
+                var ratio2 = ((float X, float Y))getRatio.Invoke(form, null)!;
+                Check(Math.Abs(ratio2.X - 0.25f) < 0.001f && Math.Abs(ratio2.Y - 0.85f) < 0.001f,
+                    "Remembered scroll ratio preserves vertical position when passing through non-tall images");
 
                 form.IG_SetScrollPositionMode(ImageScrollPositionMode.Center, showMessage: false);
                 Check(Config.ScrollPositionMode == ImageScrollPositionMode.Center && !form.MnuScrollPositionMode.Checked,

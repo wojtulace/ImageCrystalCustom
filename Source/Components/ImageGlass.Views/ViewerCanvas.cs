@@ -2388,6 +2388,39 @@ public partial class ViewerCanvas : DXCanvas
     }
 
     /// <summary>
+    /// Gets the normalized scroll position (0..1) along each axis that is currently scrollable.
+    /// Non-scrollable axes return <c>null</c> so callers can avoid overwriting remembered ratios.
+    /// </summary>
+    public bool TryGetNormalizedScrollPosition(out float? normX, out float? normY)
+    {
+        normX = null;
+        normY = null;
+        if (Source == ImageSource.Null || IsImageOffloaded) return false;
+
+        var maxX = SourceWidth - _srcRect.Width;
+        var maxY = SourceHeight - _srcRect.Height;
+
+        if (maxX > 0.5f)
+            normX = Math.Clamp(_srcRect.X / maxX, 0f, 1f);
+        if (maxY > 0.5f)
+            normY = Math.Clamp(_srcRect.Y / maxY, 0f, 1f);
+
+        return normX.HasValue || normY.HasValue;
+    }
+
+    /// <summary>
+    /// Sets the scroll position from normalized 0..1 coordinates along each axis.
+    /// </summary>
+    public void SetNormalizedScrollPosition(float normX, float normY, bool requestRerender = true)
+    {
+        if (Source == ImageSource.Null || IsImageOffloaded) return;
+
+        var maxX = Math.Max(0f, SourceWidth - _srcRect.Width);
+        var maxY = Math.Max(0f, SourceHeight - _srcRect.Height);
+        SetScrollPosition(Math.Clamp(normX, 0f, 1f) * maxX, Math.Clamp(normY, 0f, 1f) * maxY, requestRerender);
+    }
+
+    /// <summary>
     /// Sets the source-space scroll position, clamped to valid image bounds.
     /// </summary>
     public void SetScrollPosition(float srcX, float srcY, bool requestRerender = true)

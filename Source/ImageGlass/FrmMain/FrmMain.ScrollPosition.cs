@@ -9,10 +9,8 @@ namespace ImageGlass;
 
 public partial class FrmMain
 {
-    private const int MaxSavedScrollPositions = 500;
-    private readonly record struct ScrollPositionSnapshot(PointF Position, float ZoomFactor, bool WasManualZoom);
-    private readonly Dictionary<string, (ScrollPositionSnapshot Snapshot, LinkedListNode<string> Node)> _savedScrollPositions = new(StringComparer.OrdinalIgnoreCase);
-    private readonly LinkedList<string> _scrollPositionOrder = new();
+    private float _rememberedScrollX = 0.5f;
+    private float _rememberedScrollY = 0.5f;
     private string? _scrollPositionFilePath;
     private bool _scrollPositionTrackingActive;
 
@@ -46,15 +44,24 @@ public partial class FrmMain
 
     private void SaveCurrentScrollPosition()
     {
-        if (!_scrollPositionTrackingActive || string.IsNullOrEmpty(_scrollPositionFilePath)) return;
+        if (!_scrollPositionTrackingActive) return;
         if (PicMain == null || PicMain.Source == ImageSource.Null || PicMain.IsImageOffloaded) return;
 
-        var snapshot = new ScrollPositionSnapshot(
-            PicMain.GetScrollPosition(),
-            PicMain.ZoomFactor,
-            PicMain.IsManualZoom);
-        RecordScrollPosition(_scrollPositionFilePath, snapshot);
+        if (PicMain.TryGetNormalizedScrollPosition(out var normX, out var normY))
+        {
+            RecordRememberedScrollRatio(normX, normY);
+        }
     }
+
+    private void RecordRememberedScrollRatio(float? normX, float? normY)
+    {
+        if (normX.HasValue)
+            _rememberedScrollX = Math.Clamp(normX.Value, 0f, 1f);
+        if (normY.HasValue)
+            _rememberedScrollY = Math.Clamp(normY.Value, 0f, 1f);
+    }
+
+    private (float X, float Y) GetRememberedScrollRatio() => (_rememberedScrollX, _rememberedScrollY);
 
     private void SaveCurrentScrollPositionAndPauseTracking()
     {
@@ -62,50 +69,10 @@ public partial class FrmMain
         _scrollPositionTrackingActive = false;
     }
 
-    private void RecordScrollPosition(string filePath, ScrollPositionSnapshot snapshot)
-    {
-        if (string.IsNullOrEmpty(filePath)) return;
-
-        if (_savedScrollPositions.TryGetValue(filePath, out var existing))
-        {
-            _scrollPositionOrder.Remove(existing.Node);
-            _scrollPositionOrder.AddFirst(existing.Node);
-            _savedScrollPositions[filePath] = (snapshot, existing.Node);
-            return;
-        }
-
-        if (_savedScrollPositions.Count >= MaxSavedScrollPositions && _scrollPositionOrder.Last is { } oldest)
-        {
-            _scrollPositionOrder.RemoveLast();
-            _savedScrollPositions.Remove(oldest.Value);
-        }
-
-        var node = _scrollPositionOrder.AddFirst(filePath);
-        _savedScrollPositions[filePath] = (snapshot, node);
-    }
-
-    private bool TryGetSavedScrollPosition(string filePath, out ScrollPositionSnapshot snapshot)
-    {
-        if (_savedScrollPositions.TryGetValue(filePath, out var entry))
-        {
-            snapshot = entry.Snapshot;
-            return true;
-        }
-
-        snapshot = default;
-        return false;
-    }
-
     private void RenameScrollPositionEntry(string oldPath, string newPath)
     {
         if (string.Equals(_scrollPositionFilePath, oldPath, StringComparison.OrdinalIgnoreCase))
             _scrollPositionFilePath = newPath;
-
-        if (_savedScrollPositions.Remove(oldPath, out var entry))
-        {
-            _scrollPositionOrder.Remove(entry.Node);
-            RecordScrollPosition(newPath, entry.Snapshot);
-        }
     }
 
     private void ApplyScrollPositionForLoadedImage(string? filePath, bool isNewImage)
@@ -123,21 +90,7 @@ public partial class FrmMain
                     break;
 
                 case ImageScrollPositionMode.Remember:
-                    if (!string.IsNullOrEmpty(filePath) && TryGetSavedScrollPosition(filePath, out var saved))
-                    {
-                        if (SessionZoomMode != ZoomMode.LockZoom
-                            && saved.WasManualZoom && saved.ZoomFactor > 0f
-                            && !PicMain.CanPanVertical && !PicMain.CanPanHorizontal
-                            && (saved.Position.X > 0.5f || saved.Position.Y > 0.5f))
-                        {
-                            PicMain.SetZoomFactor(saved.ZoomFactor, isManualZoom: true);
-                        }
-                        PicMain.SetScrollPosition(saved.Position.X, saved.Position.Y);
-                    }
-                    else
-                    {
-                        PicMain.CenterScrollPosition();
-                    }
+                    PicMain.SetNormalizedScrollPosition(_rememberedScrollX, _rememberedScrollY);
                     break;
 
                 default:
@@ -146,7 +99,7 @@ public partial class FrmMain
             }
         }
 
-        _scrollPositionTrackingActive = !string.IsNullOrEmpty(filePath);
+        _scrollPositionTrackingActive = true;
     }
 
     public void IG_CycleScrollPositionMode()
