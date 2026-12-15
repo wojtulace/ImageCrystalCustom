@@ -218,21 +218,23 @@ public partial class FrmMain
 
     private (Rectangle Hotspot, Rectangle Overlay) GetTabBarPeekRegions()
     {
-        var (dock, _) = GetConfiguredTabBarLayout();
+        var (dock, order) = GetConfiguredTabBarLayout();
         var w = Math.Max(0, ClientSize.Width);
         var h = Math.Max(0, ClientSize.Height);
         var barH = TabBar.Height;
 
         if (dock == DockStyle.Bottom)
         {
-            var bottomAnchor = Math.Clamp(PicMain.Bottom, barH, h);
+            var isOuterEdge = order == 0 || (!Gallery.Visible && !ToolbarContext.Visible);
+            var bottomAnchor = isOuterEdge ? h : Math.Clamp(PicMain.Bottom, barH, h);
             var overlayY = Math.Max(0, bottomAnchor - barH);
             var rect = new Rectangle(0, overlayY, w, barH);
             return (rect, rect);
         }
         else
         {
-            var topAnchor = Math.Clamp(PicMain.Top, 0, Math.Max(0, h - barH));
+            var isOuterEdge = order == 0 || !Toolbar.Visible;
+            var topAnchor = isOuterEdge ? 0 : Math.Clamp(PicMain.Top, 0, Math.Max(0, h - barH));
             var rect = new Rectangle(0, topAnchor, w, barH);
             return (rect, rect);
         }
