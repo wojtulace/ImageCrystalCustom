@@ -3,6 +3,8 @@ using ImageGlass;
 using ImageGlass.Base;
 using ImageGlass.Base.PhotoBox;
 using ImageGlass.Settings;
+using ImageMagick;
+using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 
@@ -101,6 +103,38 @@ internal static partial class SmokeTests
                 && form.SessionZoomMode == ZoomMode.ScaleToWidth
                 && form.IsTabBarShown,
                 "IG_ReopenClosedTab restores the closed tab with its ZoomMode and re-shows TabBar");
+
+            // OpenPathInSmartTab opens a new tab when current tab already has an image,
+            // and focuses the existing tab when the same file is opened again.
+            var dir = Path.Combine(fixtures, "stage3-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var f1 = Path.Combine(dir, "one.png");
+                var f2 = Path.Combine(dir, "two.png");
+                using (var img = new MagickImage(MagickColors.SteelBlue, 8, 8))
+                {
+                    img.Write(f1);
+                    img.Write(f2);
+                }
+
+                form.OpenPathInSmartTab(f1, disposeForegroundShell: true);
+                Check(form.TabCount == 2 && form.ActiveTabIndex == 1,
+                    "OpenPathInSmartTab reuses the active empty tab when no image is loaded");
+
+                form.OpenPathInSmartTab(f2, disposeForegroundShell: true);
+                Check(form.TabCount == 3 && form.ActiveTabIndex == 2 && form.IsTabBarShown,
+                    "OpenPathInSmartTab opens a new tab when the current tab already has an image");
+
+                form.OpenPathInSmartTab(f1, disposeForegroundShell: true);
+                Check(form.TabCount == 3 && form.ActiveTabIndex == 1,
+                    "OpenPathInSmartTab switches to the existing tab instead of duplicating an already-open file");
+            }
+            finally
+            {
+                form.IG_Unload();
+                try { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); } catch { }
+            }
         }
         finally
         {

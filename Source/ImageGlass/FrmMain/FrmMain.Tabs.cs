@@ -340,7 +340,11 @@ public partial class FrmMain
         tab.DistinctDirs = [.. Local.Images.DistinctDirs];
         tab.CurrentIndex = Local.CurrentIndex;
         tab.CurrentFrameIndex = Local.CurrentFrameIndex;
-        tab.CurrentFilePath = ResolveActiveTabFilePath();
+        var resolvedPath = ResolveActiveTabFilePath();
+        if (!string.IsNullOrEmpty(resolvedPath))
+        {
+            tab.CurrentFilePath = resolvedPath;
+        }
         tab.InitialInputPath = Local.InitialInputPath;
         tab.Title = FormatTabTitle(tab.CurrentFilePath);
 
@@ -603,27 +607,51 @@ public partial class FrmMain
     }
 
     /// <summary>
-    /// Opens files dropped onto the tab bar, each in its own tab.
+    /// Opens a file or folder into the current tab if it is empty, switches to an existing tab
+    /// if that exact path is already open, or opens a new tab when the current tab already shows an image.
     /// </summary>
-    public void OpenFilesInNewTabs(string[] filePaths)
+    public void OpenPathInSmartTab(string inputPath, bool disposeForegroundShell = true)
+    {
+        var resolved = BHelper.ResolvePath(inputPath);
+        if (string.IsNullOrWhiteSpace(resolved) || BHelper.CheckPath(resolved) == PathType.Unknown)
+        {
+            return;
+        }
+
+        SaveActiveTabState();
+
+        var existingIdx = FindTabIndexByFilePath(resolved);
+        if (existingIdx >= 0)
+        {
+            SwitchToTab(existingIdx);
+            return;
+        }
+
+        var activeTab = _activeTabIndex >= 0 && _activeTabIndex < _tabs.Count ? _tabs[_activeTabIndex] : null;
+        var isActiveTabEmpty = activeTab != null
+            && string.IsNullOrEmpty(activeTab.CurrentFilePath)
+            && Local.Images.Length == 0;
+
+        if (isActiveTabEmpty)
+        {
+            PrepareLoading(resolved, disposeForegroundShell);
+            UpdateActiveTabTitle(resolved);
+            return;
+        }
+
+        IG_NewTab(resolved, disposeForegroundShell);
+    }
+
+    /// <summary>
+    /// Opens files dropped onto the tab bar or viewer, each in its own tab.
+    /// </summary>
+    public void OpenFilesInNewTabs(string[] filePaths, bool disposeForegroundShell = true)
     {
         if (filePaths == null || filePaths.Length == 0) return;
 
         foreach (var raw in filePaths)
         {
-            var resolved = BHelper.ResolvePath(raw);
-            if (string.IsNullOrWhiteSpace(resolved) || BHelper.CheckPath(resolved) == PathType.Unknown)
-                continue;
-
-            var existingIdx = FindTabIndexByFilePath(resolved);
-            if (existingIdx >= 0)
-            {
-                SwitchToTab(existingIdx);
-            }
-            else
-            {
-                IG_NewTab(resolved, disposeForegroundShell: true);
-            }
+            OpenPathInSmartTab(raw, disposeForegroundShell);
         }
     }
 
@@ -639,32 +667,7 @@ public partial class FrmMain
             return;
         }
 
-        var resolved = BHelper.ResolvePath(pathToLoad);
-        if (string.IsNullOrWhiteSpace(resolved) || BHelper.CheckPath(resolved) == PathType.Unknown)
-        {
-            return;
-        }
-
-        SaveActiveTabState();
-
-        var existingIdx = FindTabIndexByFilePath(resolved);
-        if (existingIdx >= 0)
-        {
-            SwitchToTab(existingIdx);
-            return;
-        }
-
-        // Reuse the single empty initial tab if nothing is open yet
-        if (_tabs.Count == 1
-            && string.IsNullOrEmpty(_tabs[0].CurrentFilePath)
-            && Local.Images.Length == 0)
-        {
-            PrepareLoading(resolved, disposeForegroundShell: false);
-            UpdateActiveTabTitle(resolved);
-            return;
-        }
-
-        IG_NewTab(resolved, disposeForegroundShell: false);
+        OpenPathInSmartTab(pathToLoad, disposeForegroundShell: false);
     }
 
     private int FindTabIndexByFilePath(string resolvedPath)

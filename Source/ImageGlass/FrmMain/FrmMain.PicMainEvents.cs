@@ -90,14 +90,12 @@ public partial class FrmMain
 
         if (paths.Length > 1)
         {
-            await PrepareLoadingAsync(paths);
+            OpenFilesInNewTabs(paths, disposeForegroundShell: true);
             return;
         }
 
 
         var filePath = BHelper.ResolvePath(paths[0]);
-        var imageIndex = Local.Images.IndexOf(filePath);
-
 
         // get foreground shell
         if (Config.ShouldUseExplorerSortOrder)
@@ -109,23 +107,8 @@ public partial class FrmMain
         // save init input path
         Program.UpdateInputImagePath(filePath);
 
-
-        // The file is located another folder, load the entire folder
-        if (imageIndex == -1 || Program.CanUseForegroundShell())
-        {
-            PrepareLoading(filePath, false);
-        }
-        // The file is in current folder AND it is the viewing image
-        else if (Local.CurrentIndex == imageIndex)
-        {
-            //do nothing
-        }
-        // The file is in current folder AND it is NOT the viewing image
-        else
-        {
-            Local.CurrentIndex = imageIndex;
-            _ = ViewNextCancellableAsync(0);
-        }
+        OpenPathInSmartTab(filePath, disposeForegroundShell: false);
+        await Task.CompletedTask;
     }
 
 

@@ -66,11 +66,12 @@ public partial class FrmMain
             Filter = Config.Language[$"{Name}._OpenFileDialog"] + "|" + sb.ToString(),
             CheckFileExists = true,
             RestoreDirectory = true,
+            Multiselect = true,
         };
 
         if (o.ShowDialog() == DialogResult.OK)
         {
-            PrepareLoading(o.FileName, true);
+            OpenFilesInNewTabs(o.FileNames, disposeForegroundShell: true);
         }
     }
 
