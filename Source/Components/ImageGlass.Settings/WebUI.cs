@@ -60,6 +60,7 @@ public static class WebUI
                 typeof(ColorProfileOption),
                 typeof(AfterEditAppAction),
                 typeof(ImageInterpolation),
+                typeof(ZoomMode),
                 typeof(MouseWheelAction),
                 typeof(MouseWheelEvent),
                 typeof(MouseClickEvent),

@@ -23,6 +23,7 @@ if (!window._pageSettings) {
       ColorProfileOption: [],
       AfterEditAppAction: [],
       ImageInterpolation: [],
+      ZoomMode: [],
       MouseWheelAction: [],
       MouseWheelEvent: [],
       MouseClickEvent: [],

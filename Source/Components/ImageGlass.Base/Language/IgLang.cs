@@ -367,6 +367,14 @@ public class IgLang : IDictionary<string, string>
             { $"_.{nameof(ImageInterpolation)}._{nameof(ImageInterpolation.Anisotropic)}", "Anisotropic" },
             { $"_.{nameof(ImageInterpolation)}._{nameof(ImageInterpolation.HighQualityBicubic)}", "High quality bicubic" },
 
+            // ZoomMode
+            { $"_.{nameof(ZoomMode)}._{nameof(ZoomMode.AutoZoom)}", "Auto zoom" },
+            { $"_.{nameof(ZoomMode)}._{nameof(ZoomMode.LockZoom)}", "Lock zoom ratio" },
+            { $"_.{nameof(ZoomMode)}._{nameof(ZoomMode.ScaleToWidth)}", "Scale to width" },
+            { $"_.{nameof(ZoomMode)}._{nameof(ZoomMode.ScaleToHeight)}", "Scale to height" },
+            { $"_.{nameof(ZoomMode)}._{nameof(ZoomMode.ScaleToFit)}", "Scale to fit" },
+            { $"_.{nameof(ZoomMode)}._{nameof(ZoomMode.ScaleToFill)}", "Scale to fill" },
+
             #endregion // Enums
 
 
@@ -684,6 +692,7 @@ public class IgLang : IDictionary<string, string>
             { "FrmSettings._Memory", "Memory" },
             { "FrmSettings._SaveMemoryOnMinimize", "Save memory when minimized" },
             { "FrmSettings._SaveMemoryOnMinimizeDescription", "Keep the visible part of large JPEG and PNG images. The first zoom or pan after restoring the window reloads the full image." },
+            { "FrmSettings._DefaultZoomMode", "Default zoom mode on startup" },
             { "FrmSettings._EnableSmartLockZoom", "Smart Lock Zoom (preserve side margins across resolutions)" },
             { "FrmSettings._EnableSmartLockZoomDescription", "Keep the same horizontal image width and side margins regardless of image resolution. Uncheck for classic fixed-percentage Lock Zoom." },
             { "FrmSettings._PhotoSessions", "Photo sessions" },

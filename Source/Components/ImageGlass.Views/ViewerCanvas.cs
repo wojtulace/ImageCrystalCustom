@@ -2374,10 +2374,18 @@ public partial class ViewerCanvas : DXCanvas
     }
 
 
+    public bool IsManualZoom => _isManualZoom;
+
     /// <summary>
-    /// Gets the current source-space scroll position (top-left of visible source rectangle).
+    /// Gets the current source-space scroll position (top-left of visible source rectangle),
+    /// clamped to valid image bounds.
     /// </summary>
-    public PointF GetScrollPosition() => new(_srcRect.X, _srcRect.Y);
+    public PointF GetScrollPosition()
+    {
+        var maxX = Math.Max(0f, SourceWidth - _srcRect.Width);
+        var maxY = Math.Max(0f, SourceHeight - _srcRect.Height);
+        return new(Math.Clamp(_srcRect.X, 0f, maxX), Math.Clamp(_srcRect.Y, 0f, maxY));
+    }
 
     /// <summary>
     /// Sets the source-space scroll position, clamped to valid image bounds.
@@ -3389,6 +3397,12 @@ public partial class ViewerCanvas : DXCanvas
             else
             {
                 Refresh(resetZoom);
+            }
+
+            if (!isForPreview && _zoomMode == ZoomMode.LockZoom && _useSmartLockZoom
+                && !_lockedViewportWidthRatio.HasValue && SourceWidth > 0)
+            {
+                CaptureLockedViewportWidth();
             }
         }
     }

@@ -10,9 +10,21 @@ namespace ImageGlass;
 public partial class FrmMain
 {
     private const int MaxSavedScrollPositions = 500;
-    private readonly Dictionary<string, (PointF Position, LinkedListNode<string> Node)> _savedScrollPositions = new(StringComparer.OrdinalIgnoreCase);
+    private readonly record struct ScrollPositionSnapshot(PointF Position, float ZoomFactor, bool WasManualZoom);
+    private readonly Dictionary<string, (ScrollPositionSnapshot Snapshot, LinkedListNode<string> Node)> _savedScrollPositions = new(StringComparer.OrdinalIgnoreCase);
     private readonly LinkedList<string> _scrollPositionOrder = new();
     private string? _scrollPositionFilePath;
+    private bool _scrollPositionTrackingActive;
+
+    private void InitializeScrollPositionTracking()
+    {
+        PicMain.Panning += (_, _) => SaveCurrentScrollPosition();
+        PicMain.OnZoomChanged += (_, e) =>
+        {
+            if (!e.IsPreviewingImage && e.IsManualZoom)
+                SaveCurrentScrollPosition();
+        };
+    }
 
     private static string GetScrollPositionIconName(ImageScrollPositionMode mode) => mode switch
     {
@@ -34,13 +46,23 @@ public partial class FrmMain
 
     private void SaveCurrentScrollPosition()
     {
-        if (string.IsNullOrEmpty(_scrollPositionFilePath)) return;
+        if (!_scrollPositionTrackingActive || string.IsNullOrEmpty(_scrollPositionFilePath)) return;
         if (PicMain == null || PicMain.Source == ImageSource.Null || PicMain.IsImageOffloaded) return;
 
-        RecordScrollPosition(_scrollPositionFilePath, PicMain.GetScrollPosition());
+        var snapshot = new ScrollPositionSnapshot(
+            PicMain.GetScrollPosition(),
+            PicMain.ZoomFactor,
+            PicMain.IsManualZoom);
+        RecordScrollPosition(_scrollPositionFilePath, snapshot);
     }
 
-    private void RecordScrollPosition(string filePath, PointF position)
+    private void SaveCurrentScrollPositionAndPauseTracking()
+    {
+        SaveCurrentScrollPosition();
+        _scrollPositionTrackingActive = false;
+    }
+
+    private void RecordScrollPosition(string filePath, ScrollPositionSnapshot snapshot)
     {
         if (string.IsNullOrEmpty(filePath)) return;
 
@@ -48,7 +70,7 @@ public partial class FrmMain
         {
             _scrollPositionOrder.Remove(existing.Node);
             _scrollPositionOrder.AddFirst(existing.Node);
-            _savedScrollPositions[filePath] = (position, existing.Node);
+            _savedScrollPositions[filePath] = (snapshot, existing.Node);
             return;
         }
 
@@ -59,18 +81,18 @@ public partial class FrmMain
         }
 
         var node = _scrollPositionOrder.AddFirst(filePath);
-        _savedScrollPositions[filePath] = (position, node);
+        _savedScrollPositions[filePath] = (snapshot, node);
     }
 
-    private bool TryGetSavedScrollPosition(string filePath, out PointF position)
+    private bool TryGetSavedScrollPosition(string filePath, out ScrollPositionSnapshot snapshot)
     {
         if (_savedScrollPositions.TryGetValue(filePath, out var entry))
         {
-            position = entry.Position;
+            snapshot = entry.Snapshot;
             return true;
         }
 
-        position = default;
+        snapshot = default;
         return false;
     }
 
@@ -82,36 +104,49 @@ public partial class FrmMain
         if (_savedScrollPositions.Remove(oldPath, out var entry))
         {
             _scrollPositionOrder.Remove(entry.Node);
-            RecordScrollPosition(newPath, entry.Position);
+            RecordScrollPosition(newPath, entry.Snapshot);
         }
     }
 
     private void ApplyScrollPositionForLoadedImage(string? filePath, bool isNewImage)
     {
+        _scrollPositionTrackingActive = false;
         _scrollPositionFilePath = filePath;
-        if (!isNewImage || PicMain == null || PicMain.Source == ImageSource.Null || PicMain.IsImageOffloaded) return;
+        if (PicMain == null || PicMain.Source == ImageSource.Null || PicMain.IsImageOffloaded) return;
 
-        switch (Config.ScrollPositionMode)
+        if (isNewImage)
         {
-            case ImageScrollPositionMode.Top:
-                PicMain.ScrollToTop();
-                break;
+            switch (Config.ScrollPositionMode)
+            {
+                case ImageScrollPositionMode.Top:
+                    PicMain.ScrollToTop();
+                    break;
 
-            case ImageScrollPositionMode.Remember:
-                if (!string.IsNullOrEmpty(filePath) && TryGetSavedScrollPosition(filePath, out var saved))
-                {
-                    PicMain.SetScrollPosition(saved.X, saved.Y);
-                }
-                else
-                {
+                case ImageScrollPositionMode.Remember:
+                    if (!string.IsNullOrEmpty(filePath) && TryGetSavedScrollPosition(filePath, out var saved))
+                    {
+                        if (SessionZoomMode != ZoomMode.LockZoom
+                            && saved.WasManualZoom && saved.ZoomFactor > 0f
+                            && !PicMain.CanPanVertical && !PicMain.CanPanHorizontal
+                            && (saved.Position.X > 0.5f || saved.Position.Y > 0.5f))
+                        {
+                            PicMain.SetZoomFactor(saved.ZoomFactor, isManualZoom: true);
+                        }
+                        PicMain.SetScrollPosition(saved.Position.X, saved.Position.Y);
+                    }
+                    else
+                    {
+                        PicMain.CenterScrollPosition();
+                    }
+                    break;
+
+                default:
                     PicMain.CenterScrollPosition();
-                }
-                break;
-
-            default:
-                PicMain.CenterScrollPosition();
-                break;
+                    break;
+            }
         }
+
+        _scrollPositionTrackingActive = !string.IsNullOrEmpty(filePath);
     }
 
     public void IG_CycleScrollPositionMode()

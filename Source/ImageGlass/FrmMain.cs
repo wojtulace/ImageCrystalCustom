@@ -63,6 +63,7 @@ public partial class FrmMain : ThemedForm
         using var memoryPhase = MemoryProbe.Begin("ui.construct");
         InitializeComponent();
         InitializePhotoSessions();
+        InitializeScrollPositionTracking();
         PicMain.OffloadedImageRequested += QueueOffloadedViewAction;
         Disposed += (_, _) => _minimizedReloadCancellation?.Cancel();
         InitializeToolbarContext();
@@ -1188,7 +1189,7 @@ public partial class FrmMain : ThemedForm
 
     private void HandleImageProgress_Loading(ImageLoadingEventArgs e)
     {
-        SaveCurrentScrollPosition();
+        SaveCurrentScrollPositionAndPauseTracking();
         _minimizedReloadCancellation?.Cancel();
         Local.IsImageError = false;
 
@@ -1266,6 +1267,7 @@ public partial class FrmMain : ThemedForm
             Local.TempImagePath = null;
 
 
+            bool isNewImage;
             try
             {
                 // Keep viewer zoom mode synchronized with the active window/session mode.
@@ -1275,13 +1277,12 @@ public partial class FrmMain : ThemedForm
                 }
 
                 // set the main image
-                var isNewImage = e.ResetZoom || !string.Equals(_scrollPositionFilePath, e.FilePath, StringComparison.OrdinalIgnoreCase);
+                isNewImage = e.ResetZoom || !string.Equals(_scrollPositionFilePath, e.FilePath, StringComparison.OrdinalIgnoreCase);
                 PicMain.SetImage(e.Data.ImgData,
                     autoAnimate: !e.IsViewingSeparateFrame,
                     frameIndex: e.FrameIndex,
                     resetZoom: e.ResetZoom,
                     channels: Local.ImageChannels);
-                ApplyScrollPositionForLoadedImage(e.FilePath, isNewImage);
             }
             catch (Exception ex)
             {
@@ -1295,6 +1296,8 @@ public partial class FrmMain : ThemedForm
             {
                 FitWindowToImage();
             }
+
+            ApplyScrollPositionForLoadedImage(e.FilePath, isNewImage);
 
             PicMain.ClearMessage();
         }

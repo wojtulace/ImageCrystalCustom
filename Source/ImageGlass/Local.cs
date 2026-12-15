@@ -964,6 +964,10 @@ public class Local
         {
             Local.FrmMain.PicMain.ZoomSpeed = Config.ZoomSpeed;
         }
+        if (Config.SetFromJson(dict, nameof(Config.ZoomMode)).Done)
+        {
+            Local.FrmMain.IG_SetZoomMode(Config.ZoomMode.ToString());
+        }
         if (Config.SetFromJson(dict, nameof(Config.EnableSmartLockZoom)).Done)
         {
             Local.FrmMain.PicMain.UseSmartLockZoom = Config.EnableSmartLockZoom;

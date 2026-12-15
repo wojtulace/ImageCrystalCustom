@@ -87,6 +87,7 @@ export type IPageSettings = Record<string, any> & {
     ColorProfileOption: string[],
     AfterEditAppAction: string[],
     ImageInterpolation: string[],
+    ZoomMode: string[],
     MouseWheelAction: string[],
     MouseWheelEvent: string[],
     MouseClickEvent: string[],
