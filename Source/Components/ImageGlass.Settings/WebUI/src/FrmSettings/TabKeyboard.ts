@@ -1,5 +1,6 @@
 import { IMenuHotkeyItem } from '@/@types/FrmSettings';
 import { getChangedSettingsFromTab, renderHotkeyListEl } from '@/helpers';
+import Language from '../common/Language';
 
 export default class TabKeyboard {
   private static _items: IMenuHotkeyItem[] = [];
