@@ -1504,6 +1504,13 @@ public partial class ViewerCanvas : DXCanvas
         if (drawingArea.IsEmpty) return;
         _lastDrawableArea = drawingArea;
 
+        if (IsImageOffloaded)
+        {
+            RequestReloadForOffloadedViewport(drawingArea);
+            Invalidate();
+            return;
+        }
+
         // update drawing regions
         CalculateDrawingRegion();
 

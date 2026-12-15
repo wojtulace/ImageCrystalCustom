@@ -14,6 +14,8 @@ public sealed record PhotoSessionResult(string Directory, int PathCount, int Sho
 
 public static class PhotoSessionWriter
 {
+    private static readonly HashSet<char> InvalidFileNameChars = [.. Path.GetInvalidFileNameChars()];
+
     public static string DefaultRoot => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Documents", "ImageCrystal Sessions");
 
@@ -59,7 +61,8 @@ public static class PhotoSessionWriter
             cancellationToken.ThrowIfCancellationRequested();
             if (!File.Exists(photo)) { missing.Add(photo); continue; }
             var safeName = string.Concat(Path.GetFileNameWithoutExtension(photo)
-                .Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+                .Select(c => InvalidFileNameChars.Contains(c) ? '_' : c)).Trim();
+            if (string.IsNullOrEmpty(safeName)) safeName = "photo";
             var shortcut = UniqueChildPath(session, safeName + ".lnk");
             try { CreateShortcut(shortcut, photo); shortcutCount++; }
             catch (Exception ex) when (ex is COMException or IOException or UnauthorizedAccessException or ArgumentException)

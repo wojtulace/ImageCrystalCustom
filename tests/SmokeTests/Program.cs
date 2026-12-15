@@ -519,6 +519,10 @@ internal static partial class SmokeTests
         Config.EnableLoopBackNavigation = false;
         Snapshot(a, missing);
         Check(Resolve(1, 1) == -1 && Local.Images.Length == 1, "Missing entry at the end honours disabled wrapping");
+        Snapshot(a, missing, c);
+        form.Gallery.Items.Clear();
+        Check(Resolve(1, 1) == 1 && Local.Images.GetFilePath(1) == c && Local.Images.Length == 2,
+            "Missing snapshot entry skips safely before gallery items are populated");
         Local.Images.Dispose();
     }
 }

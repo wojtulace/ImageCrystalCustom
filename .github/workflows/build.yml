@@ -1,0 +1,64 @@
+name: Build ImageCrystal (win-x64, framework-dependent)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build lightweight win-x64 portable package (no bundled .NET 10 runtime)
+        shell: pwsh
+        run: |
+          .\Build-Test.ps1 -SkipTests -OutputDirectory artifacts\ImageCrystal-win-x64
+
+      - name: Build SmokeTests
+        shell: pwsh
+        run: |
+          $outputPath = (Resolve-Path artifacts\ImageCrystal-win-x64).Path
+          dotnet build tests/SmokeTests/SmokeTests.csproj -c Release -p:AppBuild="$outputPath"
+
+      - name: Run SmokeTests (best-effort on headless runner)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $outputPath = (Resolve-Path artifacts\ImageCrystal-win-x64).Path
+          $testBuildPath = (Resolve-Path tests\SmokeTests\bin\Release\net10.0-windows10.0.17763.0).Path
+          $testDllPath = Join-Path $outputPath 'SmokeTests.dll'
+          Copy-Item -LiteralPath (Join-Path $testBuildPath 'SmokeTests.dll') -Destination $testDllPath -Force
+          try {
+            dotnet exec --depsfile (Join-Path $outputPath 'ImageCrystal.deps.json') --runtimeconfig (Join-Path $testBuildPath 'SmokeTests.runtimeconfig.json') $testDllPath (Join-Path $PWD 'artifacts\smoke-fixtures')
+          } finally {
+            Remove-Item -LiteralPath $testDllPath -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Verify no bundled .NET runtime & package ZIP
+        shell: pwsh
+        run: |
+          $outputPath = (Resolve-Path artifacts\ImageCrystal-win-x64).Path
+          if (Test-Path (Join-Path $outputPath 'coreclr.dll')) {
+            throw 'Unexpected bundled .NET runtime (coreclr.dll) in framework-dependent build.'
+          }
+          Compress-Archive -Path "$outputPath\*" -DestinationPath artifacts\ImageCrystal-win-x64-lightweight.zip -CompressionLevel Optimal
+
+      - name: Upload portable ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ImageCrystal-win-x64-lightweight
+          path: artifacts/ImageCrystal-win-x64-lightweight.zip
+          retention-days: 30

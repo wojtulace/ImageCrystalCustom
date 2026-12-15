@@ -1050,17 +1050,62 @@ public static class Config
         return Task.CompletedTask;
     }
 
+    private static (bool Exists, long Length, long LastWriteUtcTicks,
+        bool DefaultExists, long DefaultLength, long DefaultLastWriteUtcTicks,
+        bool AdminExists, long AdminLength, long AdminLastWriteUtcTicks)? _photoPreferencesStamp;
+
+    private static (bool Exists, long Length, long LastWriteUtcTicks) GetFileStamp(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            return info.Exists ? (true, info.Length, info.LastWriteTimeUtc.Ticks) : (false, 0, 0);
+        }
+        catch { return (false, 0, 0); }
+    }
+
+    private static (bool Exists, long Length, long LastWriteUtcTicks,
+        bool DefaultExists, long DefaultLength, long DefaultLastWriteUtcTicks,
+        bool AdminExists, long AdminLength, long AdminLastWriteUtcTicks) GetPhotoPreferencesStamp()
+    {
+        var user = GetFileStamp(Source.UserConfigFilePath);
+        var startUpDir = App.StartUpDir();
+        var def = GetFileStamp(Path.Combine(startUpDir, Source.DefaultFilename));
+        var admin = GetFileStamp(Path.Combine(startUpDir, Source.AdminFilename));
+        return (user.Exists, user.Length, user.LastWriteUtcTicks,
+            def.Exists, def.Length, def.LastWriteUtcTicks,
+            admin.Exists, admin.Length, admin.LastWriteUtcTicks);
+    }
+
+    private static Mutex AcquireConfigMutex(string jsonFile)
+    {
+        var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(jsonFile.ToUpperInvariant())));
+        var mutex = new Mutex(false, $"Local\\ImageCrystal.Config.{id}");
+        try { mutex.WaitOne(); }
+        catch (AbandonedMutexException) { }
+        return mutex;
+    }
+
     private static void LoadPhotoPreferences(IConfiguration items)
     {
         SaveMemoryOnMinimize = items.GetValueEx(nameof(SaveMemoryOnMinimize), true);
         PhotoSessionFolder = items.GetValueEx(nameof(PhotoSessionFolder), "");
+        _photoPreferencesStamp = GetPhotoPreferencesStamp();
     }
 
-    public static void ReloadPhotoPreferences()
+    public static void ReloadPhotoPreferences(bool force = true)
     {
-        var items = Source.LoadUserConfigs();
-        using var lifetime = items as IDisposable;
-        LoadPhotoPreferences(items);
+        var stamp = GetPhotoPreferencesStamp();
+        if (!force && _photoPreferencesStamp == stamp) return;
+
+        using var mutex = AcquireConfigMutex(Source.UserConfigFilePath);
+        try
+        {
+            var items = Source.LoadUserConfigs();
+            using var lifetime = items as IDisposable;
+            LoadPhotoPreferences(items);
+        }
+        finally { mutex.ReleaseMutex(); }
     }
 
     public static void SavePhotoPreferences(bool saveMinimize, bool saveFolder)
@@ -1075,10 +1120,7 @@ public static class Config
     {
         // A viewer closing with older settings must not undo these preferences.
         var jsonFile = Source.UserConfigFilePath;
-        var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(jsonFile.ToUpperInvariant())));
-        using var mutex = new Mutex(false, $"Local\\ImageCrystal.Config.{id}");
-        try { mutex.WaitOne(); }
-        catch (AbandonedMutexException) { }
+        using var mutex = AcquireConfigMutex(jsonFile);
         var temporaryFile = $"{jsonFile}.{Guid.NewGuid():N}.tmp";
         try
         {
@@ -1099,8 +1141,11 @@ public static class Config
             if (saveFolder) settings[nameof(PhotoSessionFolder)] = PhotoSessionFolder;
             else if (hasFolder) settings[nameof(PhotoSessionFolder)] = folder;
 
+            if (Path.GetDirectoryName(jsonFile) is { Length: > 0 } dir)
+                Directory.CreateDirectory(dir);
             File.WriteAllText(temporaryFile, BHelper.ToJson(settings));
             File.Move(temporaryFile, jsonFile, overwrite: true);
+            _photoPreferencesStamp = null;
         }
         finally
         {

@@ -29,10 +29,10 @@ public partial class FrmMain
             if (!IsMissingImageFile(path)) return index;
 
             Local.Images.Remove(index);
-            Gallery.Items.RemoveAt(index);
+            if (index >= 0 && index < Gallery.Items.Count) Gallery.Items.RemoveAt(index);
             if (index < Local.CurrentIndex) Local.CurrentIndex--;
             Local.CurrentIndex = Math.Min(Local.CurrentIndex, Local.Images.Length - 1);
-            if (path == Local.InitialInputPath)
+            if (string.Equals(path, Local.InitialInputPath, StringComparison.OrdinalIgnoreCase))
                 Local.InitialInputPath = Path.GetDirectoryName(path) ?? string.Empty;
             LoadImageInfo();
 

@@ -13,15 +13,26 @@ public class NeighbourImageCache : IDisposable
     private readonly object _sync = new();
     private readonly SemaphoreSlim _decodeGate = new(1, 1);
     private readonly List<IgPhoto> _images = [];
+    private HashSet<string> _singleFrameFormats = new(StringComparer.OrdinalIgnoreCase);
     private CancellationTokenSource? _preloadCancellation;
     private Task _preloadTask = Task.CompletedTask;
     private IgPhoto? _current;
+    private IgPhoto? _loadingImage;
+    private bool _disposeLoadingImage;
     private bool _disposed;
     private int _maxQueue;
 
     public CodecReadOptions ReadOptions { get; set; } = new();
     public List<string> DistinctDirs { get; set; } = [];
-    public HashSet<string> SingleFrameFormats { get; set; } = [];
+    public HashSet<string> SingleFrameFormats
+    {
+        get => _singleFrameFormats;
+        set => _singleFrameFormats = value is null
+            ? new(StringComparer.OrdinalIgnoreCase)
+            : value.Comparer.Equals(StringComparer.OrdinalIgnoreCase)
+                ? value
+                : new HashSet<string>(value, StringComparer.OrdinalIgnoreCase);
+    }
     public int MaxImageDimensionToCache { get; set; }
     public float MaxFileSizeInMbToCache { get; set; }
     public event EventHandler<EventArgs>? OnFinishLoadingImage;
@@ -39,7 +50,7 @@ public class NeighbourImageCache : IDisposable
                 _maxQueue = Math.Clamp(value, 0, 10);
                 CancelPreloading();
                 if (_maxQueue == 0)
-                    foreach (var image in _images.Where(x => x != _current)) image.Dispose();
+                    foreach (var image in _images.Where(x => x != _current)) DisposeOrDeferLocked(image);
             }
         }
     }
@@ -51,6 +62,17 @@ public class NeighbourImageCache : IDisposable
 
     private void CancelPreloading() => _preloadCancellation?.Cancel();
     private IgPhoto? At(int index) => index >= 0 && index < _images.Count ? _images[index] : null;
+
+    private void DisposeOrDeferLocked(IgPhoto image)
+    {
+        if (ReferenceEquals(image, _loadingImage))
+        {
+            _disposeLoadingImage = true;
+            image.CancelLoading();
+            return;
+        }
+        image.Dispose();
+    }
 
     public async Task<IgPhoto?> GetAsync(int index, bool useCache = true, CancellationTokenSource? tokenSrc = null)
     {
@@ -65,30 +87,56 @@ public class NeighbourImageCache : IDisposable
             CancelPreloading();
             _current = image;
             if (_maxQueue == 0)
-                foreach (var previous in _images.Where(x => x != image)) previous.Dispose();
+                foreach (var previous in _images.Where(x => x != image)) DisposeOrDeferLocked(previous);
         }
+        int currentIndex;
         await _decodeGate.WaitAsync(token).ConfigureAwait(false);
         try
         {
+            bool needsLoad;
+            CodecReadOptions readOptions;
             lock (_sync)
             {
                 if (_disposed || !_images.Contains(image)) return null;
                 if (!useCache) image.Unload();
-            }
-            if (!image.IsDone || (image.Error == null && image.ImgData.IsImageNull))
-                await image.LoadAsync(ReadOptions with
+                needsLoad = !image.IsDone || (image.Error == null && image.ImgData.IsImageNull);
+                readOptions = ReadOptions with
                 {
-                    FirstFrameOnly = SingleFrameFormats.Contains(image.Extension),
-                }, tokenSrc).ConfigureAwait(false);
+                    FirstFrameOnly = _singleFrameFormats.Contains(image.Extension),
+                };
+                if (needsLoad)
+                {
+                    _loadingImage = image;
+                    _disposeLoadingImage = false;
+                }
+            }
+            if (needsLoad)
+            {
+                try
+                {
+                    await image.LoadAsync(readOptions, tokenSrc).ConfigureAwait(false);
+                }
+                finally
+                {
+                    lock (_sync)
+                    {
+                        var dispose = _disposeLoadingImage || _disposed || !_images.Contains(image) || token.IsCancellationRequested;
+                        _loadingImage = null;
+                        _disposeLoadingImage = false;
+                        if (dispose) image.Dispose();
+                    }
+                }
+            }
             token.ThrowIfCancellationRequested();
             lock (_sync)
             {
                 if (_disposed || !_images.Contains(image)) { image.Dispose(); return null; }
+                currentIndex = _images.IndexOf(image);
             }
         }
         finally { _decodeGate.Release(); }
         // Awaiting the actual decode replaces the old IsDone polling loop.
-        StartCaching(IndexOf(image.FilePath), false);
+        if (currentIndex >= 0) StartCaching(currentIndex, false);
         OnFinishLoadingImage?.Invoke(this, EventArgs.Empty);
         return image;
     }
@@ -107,13 +155,13 @@ public class NeighbourImageCache : IDisposable
                 foreach (var i in new[] { (index + distance) % _images.Count, (index - distance + _images.Count) % _images.Count })
                     if (selected.Add(_images[i])) queue.Add(_images[i]);
             }
-            foreach (var image in _images.Where(x => !selected.Contains(x))) image.Dispose();
+            foreach (var image in _images.Where(x => !selected.Contains(x))) DisposeOrDeferLocked(image);
             // With zero neighbours there is no task, metadata ping, timer, or hidden current-image job.
             if (queue.Count == 0) { _preloadTask = Task.CompletedTask; return; }
             var cancellation = new CancellationTokenSource();
             _preloadCancellation = cancellation;
             var options = ReadOptions;
-            var singleFrameFormats = SingleFrameFormats.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var singleFrameFormats = _singleFrameFormats.ToHashSet(StringComparer.OrdinalIgnoreCase);
             _preloadTask = Task.Run(async () =>
             {
                 try
@@ -124,20 +172,41 @@ public class NeighbourImageCache : IDisposable
                         try
                         {
                             cancellation.Token.ThrowIfCancellationRequested();
-                            lock (_sync) { if (_disposed || !_images.Contains(image)) continue; }
-                            if (image.IsDone) continue;
-                            if (image != current && (MaxImageDimensionToCache > 0 || MaxFileSizeInMbToCache > 0))
-                            {
-                                var metadata = image.Metadata ?? PhotoCodec.LoadMetadata(image.FilePath);
-                                if ((MaxImageDimensionToCache > 0 && Math.Max(metadata.RenderedWidth, metadata.RenderedHeight) > MaxImageDimensionToCache)
-                                    || (MaxFileSizeInMbToCache > 0 && metadata.FileSize / 1048576f > MaxFileSizeInMbToCache)) continue;
-                            }
-                            await image.LoadAsync(options with
-                            {
-                                FirstFrameOnly = singleFrameFormats.Contains(image.Extension),
-                            }, cancellation).ConfigureAwait(false);
                             lock (_sync)
-                                if (_disposed || !_images.Contains(image) || cancellation.IsCancellationRequested) image.Dispose();
+                            {
+                                if (_disposed || !_images.Contains(image) || image.IsDone) continue;
+                                _loadingImage = image;
+                                _disposeLoadingImage = false;
+                            }
+                            try
+                            {
+                                if (image != current && (MaxImageDimensionToCache > 0 || MaxFileSizeInMbToCache > 0))
+                                {
+                                    var metadata = image.Metadata;
+                                    if (metadata == null)
+                                    {
+                                        metadata = PhotoCodec.LoadMetadata(image.FilePath);
+                                        if (metadata != null) image.Metadata = metadata;
+                                    }
+                                    if (metadata != null
+                                        && ((MaxImageDimensionToCache > 0 && Math.Max(metadata.RenderedWidth, metadata.RenderedHeight) > MaxImageDimensionToCache)
+                                            || (MaxFileSizeInMbToCache > 0 && metadata.FileSize / 1048576f > MaxFileSizeInMbToCache))) continue;
+                                }
+                                await image.LoadAsync(options with
+                                {
+                                    FirstFrameOnly = singleFrameFormats.Contains(image.Extension),
+                                }, cancellation).ConfigureAwait(false);
+                            }
+                            finally
+                            {
+                                lock (_sync)
+                                {
+                                    var dispose = _disposeLoadingImage || _disposed || !_images.Contains(image) || cancellation.IsCancellationRequested;
+                                    _loadingImage = null;
+                                    _disposeLoadingImage = false;
+                                    if (dispose) image.Dispose();
+                                }
+                            }
                         }
                         // Neighbour failures do not prevent the foreground image from opening.
                         catch (Exception ex) when (ex is not OperationCanceledException) { }
@@ -162,14 +231,26 @@ public class NeighbourImageCache : IDisposable
     public void CancelLoading(int index) { lock (_sync) At(index)?.CancelLoading(); }
     public IgMetadata? GetMetadata(int index, int? frameIndex)
     {
+        IgPhoto? image;
+        string filePath;
+        CodecReadOptions options;
         lock (_sync)
         {
-            var image = At(index);
+            image = At(index);
             if (image == null) return null;
-            if (image.Metadata == null || image.Metadata.FrameIndex != frameIndex)
-                image.Metadata = PhotoCodec.LoadMetadata(image.FilePath, ReadOptions with { FrameIndex = frameIndex });
-            return image.Metadata;
+            if (image.Metadata != null && image.Metadata.FrameIndex == frameIndex)
+                return image.Metadata;
+            filePath = image.FilePath;
+            options = ReadOptions with { FrameIndex = frameIndex };
         }
+
+        var metadata = PhotoCodec.LoadMetadata(filePath, options);
+        lock (_sync)
+        {
+            if (!_disposed && _images.Contains(image))
+                image.Metadata = metadata;
+        }
+        return metadata;
     }
     public void Add(string path, int index = -1) => Add([path], index);
     public void Add(IEnumerable<string> paths, int index = -1)
@@ -186,19 +267,19 @@ public class NeighbourImageCache : IDisposable
     public string GetFileExtension(int index) => Path.GetExtension(GetFilePath(index));
     public void SetFileName(int index, string path) { lock (_sync) { CancelPreloading(); if (At(index) is IgPhoto image) image.FilePath = path; } }
     public int IndexOf(string path) { lock (_sync) return _images.FindIndex(x => string.Equals(x.FilePath, path, StringComparison.OrdinalIgnoreCase)); }
-    public void Unload(int index) { lock (_sync) At(index)?.Dispose(); }
+    public void Unload(int index) { lock (_sync) if (At(index) is IgPhoto image) DisposeOrDeferLocked(image); }
     public void Remove(int index)
     {
         lock (_sync)
         {
             CancelPreloading();
             if (At(index) is not IgPhoto image) return;
-            image.Dispose();
+            DisposeOrDeferLocked(image);
             _images.RemoveAt(index);
             if (_current == image) _current = null;
         }
     }
-    public void ClearCache() { lock (_sync) { CancelPreloading(); foreach (var image in _images) image.Dispose(); } }
+    public void ClearCache() { lock (_sync) { CancelPreloading(); foreach (var image in _images) DisposeOrDeferLocked(image); } }
     public void Clear() { lock (_sync) { ClearCache(); _images.Clear(); _current = null; } }
     public void Reset() => Clear();
     public void UpdateCache()

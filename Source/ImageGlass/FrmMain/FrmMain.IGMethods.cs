@@ -2150,7 +2150,7 @@ public partial class FrmMain
                 if (deletedIndex >= 0)
                 {
                     Local.Images.Remove(deletedIndex);
-                    Gallery.Items.RemoveAt(deletedIndex);
+                    if (deletedIndex < Gallery.Items.Count) Gallery.Items.RemoveAt(deletedIndex);
                     if (deletedIndex < Local.CurrentIndex) Local.CurrentIndex--;
                 }
 

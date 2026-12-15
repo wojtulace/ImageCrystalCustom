@@ -1,5 +1,5 @@
 # ImageCrystal modifications by xenon, 2026-10-18; see NOTICE.ImageCrystal.txt.
-param([switch]$SkipRestore, [switch]$SkipTests, [string]$OutputDirectory = 'artifacts\ImageCrystal-dev')
+param([switch]$SkipRestore, [switch]$SkipTests, [switch]$SelfContained, [string]$OutputDirectory = 'artifacts\ImageCrystal-dev')
 $ErrorActionPreference = 'Stop'
 $repoPath = $PSScriptRoot
 $outputPath = if ([IO.Path]::IsPathRooted($OutputDirectory)) { $OutputDirectory } else { Join-Path $repoPath $OutputDirectory }
@@ -28,7 +28,8 @@ try {
         npm run build
         CheckExit 'Web UI build'
     } finally { Pop-Location }
-    & $msbuildPath Source/ImageGlass/ImageGlass.csproj /t:Publish /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 /p:SelfContained=true "/p:PublishDir=$outputPath\" /m /v:minimal /nologo
+    $selfContainedValue = if ($SelfContained) { 'true' } else { 'false' }
+    & $msbuildPath Source/ImageGlass/ImageGlass.csproj /t:Publish /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 /p:SelfContained=$selfContainedValue "/p:PublishDir=$outputPath\" /m /v:minimal /nologo
     CheckExit 'Portable build'
     New-Item -ItemType Directory -Path $outputPath -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $repoPath 'Setup\Assets\Themes') -Destination $outputPath -Recurse -Force

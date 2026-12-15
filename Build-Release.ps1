@@ -1,7 +1,7 @@
 # ImageCrystal modifications by xenon, 2026-10-18; see NOTICE.ImageCrystal.txt.
 # ImageCrystal release tooling, copyright (C) 2026 xenon.
 # SPDX-License-Identifier: GPL-3.0-or-later
-param([switch]$SkipRestore)
+param([switch]$SkipRestore, [switch]$SelfContained)
 $ErrorActionPreference = 'Stop'
 $repoPath = $PSScriptRoot
 Push-Location $repoPath
@@ -21,7 +21,7 @@ try {
         if (Test-Path -LiteralPath $destination) { throw "Release output already exists: $destination" }
     }
     New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
-    & (Join-Path $repoPath 'Build-Test.ps1') -SkipRestore:$SkipRestore -OutputDirectory $portableDir
+    & (Join-Path $repoPath 'Build-Test.ps1') -SkipRestore:$SkipRestore -SelfContained:$SelfContained -OutputDirectory $portableDir
 
     $executable = Join-Path $portableDir 'ImageCrystal.exe'
     $binaryVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($executable).FileVersion

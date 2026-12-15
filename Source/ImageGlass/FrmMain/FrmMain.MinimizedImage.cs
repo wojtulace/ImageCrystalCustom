@@ -30,7 +30,8 @@ public partial class FrmMain
 
     private void TryOffloadMinimizedPhoto(bool imageJustLoaded = false)
     {
-        if (_sessionPhotoPath is not { } path || (!imageJustLoaded && Local.IsBusy) || _minimizedReload != null
+        if (_sessionPhotoPath is not { } path || (!imageJustLoaded && Local.IsBusy)
+            || (_minimizedReload != null && _minimizedReloadCancellation is { IsCancellationRequested: false })
             || PicMain.IsImageOffloaded || Local.Metadata?.FrameCount != 1 || Local.ImageTransform.HasChanges
             || Local.ImageChannels != ColorChannels.RGBA || PicMain.ShowMotionButton
             || Local.Tools.Values.Any(tool => tool.Visible)) return;
@@ -43,7 +44,7 @@ public partial class FrmMain
 
         try
         {
-            Config.ReloadPhotoPreferences();
+            Config.ReloadPhotoPreferences(force: false);
             if (!Config.SaveMemoryOnMinimize) return;
             using var phase = MemoryProbe.Begin("viewer.offload-minimized-image");
             if (!PicMain.TryOffloadImage()) return;
@@ -78,7 +79,8 @@ public partial class FrmMain
         if (!PicMain.IsImageOffloaded) return Task.FromResult(true);
         if (_sessionPhotoPath is not { } path || _offloadedReadOptions is not { } options || Local.IsBusy)
             return Task.FromResult(false);
-        if (_minimizedReload != null) return _minimizedReload;
+        if (_minimizedReload != null && _minimizedReloadCancellation is { IsCancellationRequested: false })
+            return _minimizedReload;
 
         var cancellation = new CancellationTokenSource();
         _minimizedReloadCancellation = cancellation;
@@ -111,7 +113,9 @@ public partial class FrmMain
                 Local.Metadata = restored.Metadata;
                 SetOwnedDisplayedPhoto(restored);
                 restored = null;
-                foreach (var action in _deferredViewActions.ToArray()) action();
+                var actions = _deferredViewActions.ToArray();
+                _deferredViewActions.Clear();
+                foreach (var action in actions) action();
                 CaptureMemoryState();
                 return true;
             }, token).ConfigureAwait(false);
@@ -140,9 +144,13 @@ public partial class FrmMain
                 if (!IsDisposed && IsHandleCreated)
                     await InvokeAsync(() =>
                     {
-                        _deferredViewActions.Clear();
-                        _minimizedReload = null;
-                        _minimizedReloadCancellation = null;
+                        if (ReferenceEquals(_minimizedReloadCancellation, cancellation))
+                        {
+                            _deferredViewActions.Clear();
+                            _minimizedReload = null;
+                            _minimizedReloadCancellation = null;
+                            if (PicMain.IsImageOffloaded) PicMain.ResetOffloadedViewportReloadRequest();
+                        }
                         if (WindowState == FormWindowState.Minimized) TryOffloadMinimizedPhoto();
                     }).ConfigureAwait(false);
             }

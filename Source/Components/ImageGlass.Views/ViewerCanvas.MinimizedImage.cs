@@ -12,8 +12,50 @@ public partial class ViewerCanvas
     private WicBitmapSource? _minimizedPixels;
     private IComObject<ID2D1Bitmap1>? _minimizedTexture;
     private RectangleF _minimizedBounds;
+    private RectangleF _minimizedDrawableArea;
+    private float _minimizedDpiX;
+    private float _minimizedDpiY;
+    private bool _minimizedViewportReloadRequested;
     public bool IsImageOffloaded => _minimizedPixels != null;
     public event Action<Action>? OffloadedImageRequested;
+
+    private bool NeedsReloadForOffloadedViewport(RectangleF drawingArea)
+    {
+        if (!IsImageOffloaded || drawingArea.IsEmpty) return false;
+        if (TopLevelControl is Form { WindowState: FormWindowState.Minimized }) return false;
+        if (MathF.Abs(drawingArea.Left - _minimizedDrawableArea.Left) > 0.5f
+            || MathF.Abs(drawingArea.Top - _minimizedDrawableArea.Top) > 0.5f
+            || MathF.Abs(drawingArea.Width - _minimizedDrawableArea.Width) > 0.5f
+            || MathF.Abs(drawingArea.Height - _minimizedDrawableArea.Height) > 0.5f)
+            return true;
+
+        if (Device != null)
+        {
+            Device.Object.GetDpi(out var dpiX, out var dpiY);
+            if (MathF.Abs(dpiX - _minimizedDpiX) > 0.5f || MathF.Abs(dpiY - _minimizedDpiY) > 0.5f)
+                return true;
+        }
+
+        return false;
+    }
+
+    private void RequestReloadForOffloadedViewport(RectangleF drawingArea)
+    {
+        if (_minimizedViewportReloadRequested || !NeedsReloadForOffloadedViewport(drawingArea)) return;
+        _minimizedViewportReloadRequested = true;
+        OffloadedImageRequested?.Invoke(() =>
+        {
+            CalculateDrawingRegion();
+            if (IsReady && Source != ImageSource.Null && !_isManualZoom)
+            {
+                Refresh(true, false, true);
+            }
+            else
+            {
+                Invalidate();
+            }
+        });
+    }
 
     private RectangleF GetDrawableArea()
     {
@@ -67,6 +109,7 @@ public partial class ViewerCanvas
 
         using var target = device.CreateBitmap<ID2D1Bitmap1>(size, props);
         device.Object.GetTarget(out var oldTarget);
+        if (oldTarget == null) return false;
         using var previous = new ComObject<ID2D1Image>(oldTarget);
         device.SetTarget(target);
         try
@@ -110,6 +153,10 @@ public partial class ViewerCanvas
 
         _minimizedPixels = preview;
         _minimizedBounds = bounds;
+        _minimizedDrawableArea = GetDrawableArea();
+        _minimizedDpiX = dpiX;
+        _minimizedDpiY = dpiY;
+        _minimizedViewportReloadRequested = false;
         _animationSource = AnimationSource.None;
         RequestUpdateFrame = false;
         MemoryProbe.Track(preview, "wic.minimized-viewport", area * 4, "Premultiplied viewport pixels");
@@ -139,11 +186,14 @@ public partial class ViewerCanvas
     private void DrawMinimizedImage(DXGraphics graphics)
     {
         if (TopLevelControl is Form { WindowState: FormWindowState.Minimized }) return;
+        RequestReloadForOffloadedViewport(DrawingArea);
         _minimizedTexture ??= DXHelper.ToD2D1Bitmap(Device, _minimizedPixels);
         graphics.DrawBitmap(_minimizedTexture, _minimizedBounds, null, InterpolationMode.NearestNeighbor);
     }
 
     public void ReleaseMinimizedPreviewTexture() => DXHelper.DisposeD2D1Bitmap(ref _minimizedTexture);
+
+    public void ResetOffloadedViewportReloadRequest() => _minimizedViewportReloadRequested = false;
 
     private void DisposeMinimizedImage()
     {
@@ -151,5 +201,9 @@ public partial class ViewerCanvas
         MemoryProbe.MarkDisposed(_minimizedPixels);
         _minimizedPixels?.Dispose();
         _minimizedPixels = null;
+        _minimizedDrawableArea = default;
+        _minimizedDpiX = 0;
+        _minimizedDpiY = 0;
+        _minimizedViewportReloadRequested = false;
     }
 }

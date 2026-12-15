@@ -62,6 +62,7 @@ public partial class BHelper
 
             var width = checked((int)image.Width);
             var height = checked((int)image.Height);
+            if (width <= 0 || height <= 0) return null;
             bitmap = new WicBitmapSource(width, height, format);
             using (var nativeBitmap = bitmap.AsBitmap())
                 nativeBitmap.Object.SetResolution(96, 96).ThrowOnError();
@@ -87,8 +88,8 @@ public partial class BHelper
 
                         for (var row = 0; row < rows; row++)
                         {
-                            var offset = checked((y + row) * locked.Stride + x * components);
-                            Marshal.Copy(bytes, row * rowBytes, IntPtr.Add(locked.DataPointer, offset), rowBytes);
+                            var offset = checked((nint)((long)(y + row) * locked.Stride + (long)x * components));
+                            Marshal.Copy(bytes, row * rowBytes, locked.DataPointer + offset, rowBytes);
                         }
                     }
                 }

@@ -300,14 +300,15 @@ public partial class FrmMain
         Local.CurrentIndex = Math.Min(Local.CurrentIndex, Local.Images.Length - 1);
 
         // delete thumbnail list
-        Gallery.Items.RemoveAt(imgIndex);
+        if (imgIndex >= 0 && imgIndex < Gallery.Items.Count)
+            Gallery.Items.RemoveAt(imgIndex);
 
         // change the viewing image to memory data mode
         if (wasCurrent) _ = ViewNextCancellableAsync(0);
 
         // If user deletes the initially loaded image, use the path instead, in case
         // of list re-load.
-        if (filePath == Local.InitialInputPath)
+        if (string.Equals(filePath, Local.InitialInputPath, StringComparison.OrdinalIgnoreCase))
             Local.InitialInputPath = Path.GetDirectoryName(filePath) ?? string.Empty;
 
         // file count has changed - update title bar

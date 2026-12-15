@@ -362,7 +362,7 @@ public class Web2 : WebView2
             this.CoreWebView2.WebResourceRequested += (_, e) =>
             {
                 if (Uri.TryCreate(e.Request.Uri, UriKind.Absolute, out var uri)
-                    && (uri.Scheme == "http" || uri.Scheme == "https"))
+                    && uri.Scheme is "http" or "https" or "ws" or "wss" or "ftp")
                     e.Response = this.CoreWebView2.Environment.CreateWebResourceResponse(
                         Stream.Null, 403, "Offline viewer", "Content-Type: text/plain");
             };

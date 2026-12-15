@@ -128,6 +128,17 @@ internal static partial class SmokeTests
                 Check(viewer.ZoomFactor > zoom && viewer.ImageSourceBounds.X > 0 && viewer.ImageSourceBounds.Y > 0,
                     "first zoom reloads the original and applies input away from the unpanned corner");
             Check(ownerField.GetValue(form) is IgPhoto { IsDisposed: false }, "interactive view owns the restored full pixels");
+
+            form.WindowState = FormWindowState.Minimized;
+            Application.DoEvents();
+            Check(viewer.IsImageOffloaded, "second minimize offloads the restored image again");
+            form.WindowState = FormWindowState.Normal;
+            WaitUntil(() => form.WindowState == FormWindowState.Normal);
+            Check(viewer.IsImageOffloaded, "restoring at the same window size keeps the offloaded preview");
+            form.Size = new Size(920, 680);
+            WaitUntil(() => !viewer.IsImageOffloaded);
+            Check(ownerField.GetValue(form) is IgPhoto { IsDisposed: false },
+                "resizing a restored offloaded window reloads the full image to fit the new viewport");
         }
         finally
         {
