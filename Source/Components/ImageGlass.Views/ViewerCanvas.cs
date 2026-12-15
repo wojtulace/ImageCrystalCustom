@@ -100,6 +100,7 @@ public partial class ViewerCanvas : DXCanvas
     private float _maxZoom = 100f; // 10_000%
     private float[] _zoomLevels = [];
     private ZoomMode _zoomMode = ZoomMode.ScaleToFit;
+    private bool _useSmartLockZoom = true;
     private float? _lockedViewportWidthRatio;
     private ImageInterpolation _interpolationScaleDown = ImageInterpolation.MultiSampleLinear;
     private ImageInterpolation _interpolationScaleUp = ImageInterpolation.NearestNeighbor;
@@ -657,6 +658,22 @@ public partial class ViewerCanvas : DXCanvas
     }
 
     /// <summary>
+    /// When true, <see cref="ZoomMode.LockZoom"/> preserves horizontal screen occupancy / side margins across resolutions.
+    /// When false, classic fixed-percentage zoom is used.
+    /// </summary>
+    [DefaultValue(true)]
+    public bool UseSmartLockZoom
+    {
+        get => _useSmartLockZoom;
+        set
+        {
+            _useSmartLockZoom = value;
+            if (!value) _lockedViewportWidthRatio = null;
+            else if (_zoomMode == ZoomMode.LockZoom) CaptureLockedViewportWidth();
+        }
+    }
+
+    /// <summary>
     /// Locked ratio of displayed image width to drawable viewport width used in <see cref="ZoomMode.LockZoom"/>,
     /// preserving the empty horizontal side margins independently of image resolution.
     /// </summary>
@@ -672,6 +689,7 @@ public partial class ViewerCanvas : DXCanvas
     /// </summary>
     public void CaptureLockedViewportWidth()
     {
+        if (!_useSmartLockZoom) return;
         var area = GetDrawableArea();
         if (area.Width <= 0f || SourceWidth <= 0f || _zoomFactor <= 0f) return;
 
@@ -2276,7 +2294,7 @@ public partial class ViewerCanvas : DXCanvas
         }
         else if (zoomMode == ZoomMode.LockZoom)
         {
-            if (_lockedViewportWidthRatio is > 0f and var widthRatio)
+            if (_useSmartLockZoom && _lockedViewportWidthRatio is > 0f and var widthRatio)
             {
                 var targetDisplayedWidth = viewportW * widthRatio;
                 zoomFactor = Math.Clamp(targetDisplayedWidth / srcWidth, MinZoom, MaxZoom);

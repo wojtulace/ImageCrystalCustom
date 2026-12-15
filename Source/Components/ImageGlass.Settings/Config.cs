@@ -633,6 +633,12 @@ public static class Config
     public static ZoomMode ZoomMode { get; set; } = ZoomMode.ScaleToFit;
 
     /// <summary>
+    /// Gets, sets whether Lock Zoom preserves horizontal screen occupancy / side margins across resolutions
+    /// instead of a fixed zoom percentage.
+    /// </summary>
+    public static bool EnableSmartLockZoom { get; set; } = true;
+
+    /// <summary>
     /// Gets, sets initial scroll position mode for scrollable images.
     /// </summary>
     public static ImageScrollPositionMode ScrollPositionMode { get; set; } = ImageScrollPositionMode.Center;
@@ -825,6 +831,7 @@ public static class Config
         ImageLoadingOrder = items.GetValueEx(nameof(ImageLoadingOrder), ImageLoadingOrder);
         ImageLoadingOrderType = items.GetValueEx(nameof(ImageLoadingOrderType), ImageLoadingOrderType);
         ZoomMode = items.GetValueEx(nameof(ZoomMode), ZoomMode);
+        EnableSmartLockZoom = items.GetValueEx(nameof(EnableSmartLockZoom), EnableSmartLockZoom);
         ScrollPositionMode = items.GetValueEx(nameof(ScrollPositionMode), ScrollPositionMode);
         ImageInterpolationScaleDown = items.GetValueEx(nameof(ImageInterpolationScaleDown), ImageInterpolationScaleDown);
         ImageInterpolationScaleUp = items.GetValueEx(nameof(ImageInterpolationScaleUp), ImageInterpolationScaleUp);
@@ -1278,6 +1285,7 @@ public static class Config
         _ = settings.TryAdd(nameof(ImageLoadingOrder), ImageLoadingOrder.ToString());
         _ = settings.TryAdd(nameof(ImageLoadingOrderType), ImageLoadingOrderType.ToString());
         _ = settings.TryAdd(nameof(ZoomMode), ZoomMode.ToString());
+        _ = settings.TryAdd(nameof(EnableSmartLockZoom), EnableSmartLockZoom);
         _ = settings.TryAdd(nameof(ScrollPositionMode), ScrollPositionMode.ToString());
         _ = settings.TryAdd(nameof(ImageInterpolationScaleDown), ImageInterpolationScaleDown);
         _ = settings.TryAdd(nameof(ImageInterpolationScaleUp), ImageInterpolationScaleUp);

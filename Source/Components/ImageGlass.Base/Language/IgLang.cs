@@ -684,6 +684,8 @@ public class IgLang : IDictionary<string, string>
             { "FrmSettings._Memory", "Memory" },
             { "FrmSettings._SaveMemoryOnMinimize", "Save memory when minimized" },
             { "FrmSettings._SaveMemoryOnMinimizeDescription", "Keep the visible part of large JPEG and PNG images. The first zoom or pan after restoring the window reloads the full image." },
+            { "FrmSettings._EnableSmartLockZoom", "Smart Lock Zoom (preserve side margins across resolutions)" },
+            { "FrmSettings._EnableSmartLockZoomDescription", "Keep the same horizontal image width and side margins regardless of image resolution. Uncheck for classic fixed-percentage Lock Zoom." },
             { "FrmSettings._PhotoSessions", "Photo sessions" },
             { "FrmSettings._PhotoSessionFolder", "Save sessions to" },
             { "FrmSettings._NeighbourPreloadCount", "Images to preload in each direction (0 disables preloading)" },
