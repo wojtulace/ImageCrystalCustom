@@ -376,15 +376,14 @@ public class ModernTabBar : Control
         }
 
         var draggedWidth = _tabRects[_reorderingTabIndex].Width;
-        var dragLeft = Math.Clamp(_reorderCurrentX - _reorderGrabOffsetX,
-            _stripViewport.Left,
-            Math.Max(_stripViewport.Left, _stripViewport.Right - draggedWidth));
-        var dragMidX = dragLeft + draggedWidth / 2;
+        // Use unclamped pointer midpoint for swap detection so dragging into index 0 (or the last tab when full) always crosses its midpoint
+        var rawLeft = _reorderCurrentX - _reorderGrabOffsetX;
+        var dragMidX = rawLeft + draggedWidth / 2;
 
         if (_reorderingTabIndex > 0)
         {
             var prevRect = _tabRects[_reorderingTabIndex - 1];
-            if (dragMidX < prevRect.Left + prevRect.Width / 2)
+            if (dragMidX <= prevRect.Left + prevRect.Width / 2)
             {
                 SwapTabVisualOrder(_reorderingTabIndex, _reorderingTabIndex - 1);
                 _reorderingTabIndex--;
@@ -393,7 +392,7 @@ public class ModernTabBar : Control
         if (_reorderingTabIndex < _tabs.Count - 1)
         {
             var nextRect = _tabRects[_reorderingTabIndex + 1];
-            if (dragMidX > nextRect.Left + nextRect.Width / 2)
+            if (dragMidX >= nextRect.Left + nextRect.Width / 2)
             {
                 SwapTabVisualOrder(_reorderingTabIndex, _reorderingTabIndex + 1);
                 _reorderingTabIndex++;
