@@ -3,6 +3,7 @@ using ImageGlass.Base;
 using ImageGlass.Base.PhotoBox;
 using ImageGlass.Settings;
 using ImageGlass.UI;
+using ImageGlass.Viewer;
 
 namespace ImageGlass;
 

@@ -1516,7 +1516,7 @@ public static class Config
         // MenuHotkeys
         else if (configName == nameof(Config.MenuHotkeys))
         {
-            var dict = BHelper.ParseJson<Dictionary<string, string[]>>(newValue);
+            var dict = BHelper.ParseJson<Dictionary<string, string?[]>>(newValue);
             if (dict != null)
             {
                 Config.MenuHotkeys = ParseHotkeys(dict);
