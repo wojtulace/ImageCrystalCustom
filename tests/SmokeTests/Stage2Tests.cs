@@ -107,8 +107,16 @@ internal static partial class SmokeTests
             {
                 _ = form.Handle;
                 form.IG_SetZoomMode(nameof(ZoomMode.ScaleToWidth));
-                Check(form.SessionZoomMode == ZoomMode.ScaleToWidth && form.PicMain.ZoomMode == ZoomMode.ScaleToWidth,
-                    "Session zoom mode tracks user-selected zoom mode");
+                Check(form.SessionZoomMode == ZoomMode.ScaleToWidth && form.PicMain.ZoomMode == ZoomMode.ScaleToWidth
+                    && Config.ZoomMode == ZoomMode.ScaleToFit,
+                    "Session zoom mode tracks user-selected mode without overwriting default Config.ZoomMode");
+
+                // LockZoom preserves horizontal viewport occupancy / side margins across different resolutions
+                form.PicMain.LockedViewportWidthRatio = 1000f / 1600f; // 300px empty margin on each side of a 1600px viewport
+                var zoomFor4000 = form.PicMain.CalculateZoomFactor(ZoomMode.LockZoom, 4000f, 3000f, 1600, 900);
+                var zoomFor800 = form.PicMain.CalculateZoomFactor(ZoomMode.LockZoom, 800f, 600f, 1600, 900);
+                Check(Math.Abs(4000f * zoomFor4000 - 1000f) < 0.5f && Math.Abs(800f * zoomFor800 - 1000f) < 0.5f,
+                    "LockZoom preserves horizontal image occupancy and side margins regardless of resolution");
 
                 form.IG_SetScrollPositionMode(ImageScrollPositionMode.Center, showMessage: false);
                 Check(Config.ScrollPositionMode == ImageScrollPositionMode.Center && !form.MnuScrollPositionMode.Checked,

@@ -100,6 +100,7 @@ public partial class ViewerCanvas : DXCanvas
     private float _maxZoom = 100f; // 10_000%
     private float[] _zoomLevels = [];
     private ZoomMode _zoomMode = ZoomMode.ScaleToFit;
+    private float? _lockedViewportWidthRatio;
     private ImageInterpolation _interpolationScaleDown = ImageInterpolation.MultiSampleLinear;
     private ImageInterpolation _interpolationScaleUp = ImageInterpolation.NearestNeighbor;
 
@@ -646,9 +647,36 @@ public partial class ViewerCanvas : DXCanvas
         get => _zoomMode;
         set
         {
+            if (value == ZoomMode.LockZoom && _zoomMode != ZoomMode.LockZoom)
+            {
+                CaptureLockedViewportWidth();
+            }
             _zoomMode = value;
             Refresh();
         }
+    }
+
+    /// <summary>
+    /// Locked ratio of displayed image width to drawable viewport width used in <see cref="ZoomMode.LockZoom"/>,
+    /// preserving the empty horizontal side margins independently of image resolution.
+    /// </summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public float? LockedViewportWidthRatio
+    {
+        get => _lockedViewportWidthRatio;
+        set => _lockedViewportWidthRatio = value is > 0f ? value : null;
+    }
+
+    /// <summary>
+    /// Captures the current displayed image width relative to the drawable viewport width.
+    /// </summary>
+    public void CaptureLockedViewportWidth()
+    {
+        var area = GetDrawableArea();
+        if (area.Width <= 0f || SourceWidth <= 0f || _zoomFactor <= 0f) return;
+
+        var displayedWidth = SourceWidth * _zoomFactor;
+        _lockedViewportWidthRatio = displayedWidth / area.Width;
     }
 
     /// <summary>
@@ -2179,6 +2207,10 @@ public partial class ViewerCanvas : DXCanvas
 
         _zoomFactor = Math.Min(MaxZoom, Math.Max(zoomValue, MinZoom));
         _isManualZoom = isManualZoom;
+        if (isManualZoom && _zoomMode == ZoomMode.LockZoom)
+        {
+            CaptureLockedViewportWidth();
+        }
 
         if (UseWebview2)
         {
@@ -2244,7 +2276,15 @@ public partial class ViewerCanvas : DXCanvas
         }
         else if (zoomMode == ZoomMode.LockZoom)
         {
-            zoomFactor = ZoomFactor;
+            if (_lockedViewportWidthRatio is > 0f and var widthRatio)
+            {
+                var targetDisplayedWidth = viewportW * widthRatio;
+                zoomFactor = Math.Clamp(targetDisplayedWidth / srcWidth, MinZoom, MaxZoom);
+            }
+            else
+            {
+                zoomFactor = ZoomFactor;
+            }
         }
         // AutoZoom
         else
@@ -2280,6 +2320,10 @@ public partial class ViewerCanvas : DXCanvas
 
         // get zoom factor after applying the zoom mode
         var previousMode = _zoomMode;
+        if (mode == ZoomMode.LockZoom && previousMode != ZoomMode.LockZoom)
+        {
+            CaptureLockedViewportWidth();
+        }
         _zoomMode = mode ?? _zoomMode;
         _zoomFactor = CalculateZoomFactor(_zoomMode, SourceWidth, SourceHeight);
         _isManualZoom = isManualZoom;
@@ -2520,6 +2564,10 @@ public partial class ViewerCanvas : DXCanvas
         {
             _zoomFactor = Math.Min(MaxZoom, Math.Max(newZoomFactor, MinZoom));
             _isManualZoom = true;
+            if (_zoomMode == ZoomMode.LockZoom)
+            {
+                CaptureLockedViewportWidth();
+            }
 
             // update drawing regions
             CalculateDrawingRegion();
@@ -2637,6 +2685,10 @@ public partial class ViewerCanvas : DXCanvas
         _zoomFactor = newZoomFactor;
         _isManualZoom = true;
         _zoommedPoint = location.ToVector2();
+        if (_zoomMode == ZoomMode.LockZoom)
+        {
+            CaptureLockedViewportWidth();
+        }
 
         if (UseWebview2)
         {

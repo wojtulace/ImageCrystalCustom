@@ -353,7 +353,6 @@ public partial class FrmMain
 
 
         Config.LastSeenImagePath = Local.Images.GetFilePath(Local.CurrentIndex);
-        Config.ZoomMode = SessionZoomMode;
         Config.ZoomLockValue = PicMain.ZoomFactor * 100f;
 
 

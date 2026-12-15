@@ -552,7 +552,6 @@ public partial class FrmMain
         if (PicMain.IsImageOffloaded && DeferUntilFullImage(() => IG_SetZoomMode(mode))) return;
         var zoomMode = BHelper.ParseEnum<ZoomMode>(mode);
         SessionZoomMode = zoomMode;
-        Config.ZoomMode = zoomMode;
         PicMain.ZoomMode = zoomMode;
 
         // update menu items state
@@ -2462,9 +2461,12 @@ public partial class FrmMain
         var zoomFactor = PicMain.ZoomFactor;
         if (resetZoomMode)
         {
-            if (Config.ZoomMode == ZoomMode.LockZoom)
+            if (SessionZoomMode == ZoomMode.LockZoom)
             {
-                PicMain.SetZoomFactor(Config.ZoomLockValue / 100f, false);
+                zoomFactor = PicMain.LockedViewportWidthRatio.HasValue
+                    ? PicMain.CalculateZoomFactor(ZoomMode.LockZoom, srcImgW, srcImgH)
+                    : Config.ZoomLockValue / 100f;
+                PicMain.SetZoomFactor(zoomFactor, false);
             }
             else
             {
@@ -2472,7 +2474,7 @@ public partial class FrmMain
                 var maxViewerHeight = workingArea.Height - vertGap;
 
                 // recalculate zoom factor for the new size
-                zoomFactor = PicMain.CalculateZoomFactor(Config.ZoomMode, srcImgW, srcImgH, maxViewerWidth, maxViewerHeight);
+                zoomFactor = PicMain.CalculateZoomFactor(SessionZoomMode, srcImgW, srcImgH, maxViewerWidth, maxViewerHeight);
             }
         }
 

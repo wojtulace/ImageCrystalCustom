@@ -1448,13 +1448,13 @@ public partial class FrmMain : ThemedForm
                     token.ThrowIfCancellationRequested();
 
                     // get preview size
-                    if (Config.ZoomMode == ZoomMode.LockZoom)
+                    if (SessionZoomMode == ZoomMode.LockZoom && !PicMain.LockedViewportWidthRatio.HasValue)
                     {
                         previewSize = new((int)Local.Metadata.RenderedWidth, (int)Local.Metadata.RenderedHeight);
                     }
                     else
                     {
-                        var zoomFactor = PicMain.CalculateZoomFactor(Config.ZoomMode, Local.Metadata.RenderedWidth, Local.Metadata.RenderedHeight);
+                        var zoomFactor = PicMain.CalculateZoomFactor(SessionZoomMode, Local.Metadata.RenderedWidth, Local.Metadata.RenderedHeight);
 
                         previewSize = new((int)(Local.Metadata.RenderedWidth * zoomFactor), (int)(Local.Metadata.RenderedHeight * zoomFactor));
                     }
