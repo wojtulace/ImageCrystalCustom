@@ -124,6 +124,12 @@ public partial class FrmMain
 
         // MnuLayout
         { nameof(MnuToggleToolbar),         [new(Keys.T)] },
+        { nameof(MnuToggleTabBar),          [new(Keys.Shift | Keys.T)] },
+        { nameof(MnuNewTab),                [] },
+        { nameof(MnuCloseTab),              [new(Keys.Control | Keys.W)] },
+        { nameof(MnuNextTab),               [new(Keys.Control | Keys.Tab)] },
+        { nameof(MnuPrevTab),               [new(Keys.Control | Keys.Shift | Keys.Tab)] },
+        { nameof(MnuReopenClosedTab),       [new(Keys.Control | Keys.Shift | Keys.T)] },
         { nameof(MnuToggleGallery),         [new(Keys.G)] },
         { nameof(MnuToggleCheckerboard),    [new(Keys.B)] },
         { nameof(MnuChangeBackgroundColor), [new(Keys.M)] },
@@ -140,7 +146,7 @@ public partial class FrmMain
         { nameof(MnuAbout),                 [new(Keys.F1)] },
 
         { nameof(MnuSettings),              [new(Keys.Control | Keys.Oemcomma)] }, // Ctrl+,
-        { nameof(MnuExit),                  [new(Keys.Escape), new (Keys.Control | Keys.W)] },
+        { nameof(MnuExit),                  [new(Keys.Escape)] },
     };
 
     /// <summary>
@@ -197,6 +203,9 @@ public partial class FrmMain
 
         // toggle toolbar
         IG_ToggleToolbar(Config.ShowToolbar);
+
+        // sync tab bar state (stays hidden while < 2 tabs)
+        UpdateTabBarLayoutAndVisibility(performLayout: false);
 
         // toggle gallery
         IG_ToggleGallery(Config.ShowGallery);
@@ -752,6 +761,12 @@ public partial class FrmMain
         MnuLayout.Text = lang[$"{Name}.{nameof(MnuLayout)}"];
 
         MnuToggleToolbar.Text = lang[$"{Name}.{nameof(MnuToggleToolbar)}"];
+        MnuToggleTabBar.Text = lang[$"{Name}.{nameof(MnuToggleTabBar)}"];
+        MnuNewTab.Text = lang[$"{Name}.{nameof(MnuNewTab)}"];
+        MnuCloseTab.Text = lang[$"{Name}.{nameof(MnuCloseTab)}"];
+        MnuNextTab.Text = lang[$"{Name}.{nameof(MnuNextTab)}"];
+        MnuPrevTab.Text = lang[$"{Name}.{nameof(MnuPrevTab)}"];
+        MnuReopenClosedTab.Text = lang[$"{Name}.{nameof(MnuReopenClosedTab)}"];
         MnuToggleGallery.Text = lang[$"{Name}.{nameof(MnuToggleGallery)}"];
         MnuToggleCheckerboard.Text = lang[$"{Name}.{nameof(MnuToggleCheckerboard)}"];
         MnuToggleTopMost.Text = lang[$"{Name}.{nameof(MnuToggleTopMost)}"];
@@ -1194,6 +1209,14 @@ public partial class FrmMain
             { Gallery, (DockStyle.Bottom, 0) },
             { ToolbarContext, (DockStyle.Bottom, 1) },
         };
+        if (ShouldPinTabBar)
+        {
+            dict[TabBar] = (DockStyle.Top, 1);
+        }
+        else
+        {
+            TabBar.Dock = DockStyle.None;
+        }
 
 
         // load layout setting
@@ -1281,6 +1304,10 @@ public partial class FrmMain
 
         // make sure PicMain always on top
         PicMain.BringToFront();
+        if (_tabBarOverlayPeeking && ShouldAutoHideTabBar)
+        {
+            PositionTabBarOverlay();
+        }
         ResumeLayout(false);
 
         // perform layout update

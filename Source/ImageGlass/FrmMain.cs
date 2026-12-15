@@ -67,6 +67,7 @@ public partial class FrmMain : ThemedForm
         PicMain.OffloadedImageRequested += QueueOffloadedViewAction;
         Disposed += (_, _) => _minimizedReloadCancellation?.Cancel();
         InitializeToolbarContext();
+        InitializeTabs();
         Disposed += (_, _) => SetOwnedDisplayedPhoto(null);
 
         // initialize UI thread reporter
@@ -94,6 +95,7 @@ public partial class FrmMain : ThemedForm
         // update toolbar icon size
         _ = Toolbar.UpdateThemeAsync(Config.ToolbarIconHeight);
         _ = ToolbarContext.UpdateThemeAsync(Config.ToolbarIconHeight);
+        TabBar.UpdateDpiHeight();
 
         // update Frame Navigation toolbar state
         UpdateFrameNavToolbarButtonState();
@@ -124,6 +126,14 @@ public partial class FrmMain : ThemedForm
         {
             FrmMain_KeyDown(this, new KeyEventArgs(keyData));
 
+            return true;
+        }
+
+        // Intercept Tab-based shortcuts (e.g. Ctrl+Tab / Ctrl+Shift+Tab) before WinForms dialog navigation consumes Tab
+        if ((keyData & Keys.KeyCode) == Keys.Tab
+            && Config.GetHotkeyActions(CurrentMenuHotkeys, new Hotkey(keyData)).Count > 0)
+        {
+            FrmMain_KeyDown(this, new KeyEventArgs(keyData));
             return true;
         }
 
@@ -1309,6 +1319,7 @@ public partial class FrmMain : ThemedForm
         {
             SetOwnedDisplayedPhoto(e.Index < 0 ? e.Data : null);
             SetSessionPhotoPath(e.FilePath);
+            UpdateActiveTabTitle(e.FilePath);
         }
         else if (error != null && e.Index < 0)
             e.Data?.Dispose();
@@ -2363,6 +2374,36 @@ public partial class FrmMain : ThemedForm
     private void MnuToggleToolbar_Click(object sender, EventArgs e)
     {
         IG_ToggleToolbar();
+    }
+
+    private void MnuToggleTabBar_Click(object sender, EventArgs e)
+    {
+        IG_ToggleTabBar();
+    }
+
+    private void MnuNewTab_Click(object sender, EventArgs e)
+    {
+        IG_NewTab();
+    }
+
+    private void MnuCloseTab_Click(object sender, EventArgs e)
+    {
+        IG_CloseTab();
+    }
+
+    private void MnuNextTab_Click(object sender, EventArgs e)
+    {
+        IG_NextTab();
+    }
+
+    private void MnuPrevTab_Click(object sender, EventArgs e)
+    {
+        IG_PrevTab();
+    }
+
+    private void MnuReopenClosedTab_Click(object sender, EventArgs e)
+    {
+        IG_ReopenClosedTab();
     }
 
     private void MnuToggleGallery_Click(object sender, EventArgs e)

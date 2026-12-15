@@ -48,6 +48,8 @@ internal static partial class SmokeTests
             TestPhotoSessionsAsync(dir).GetAwaiter().GetResult();
             TestPhotoPreferences(dir);
             TestStage2Features(dir);
+            TestStage3Tabs(dir);
+            SynchronizationContext.SetSynchronizationContext(null);
             Task.Run(() => TestPhotoSessionRestoreAsync(dir)).GetAwaiter().GetResult();
             Console.WriteLine($"SUCCESS: {_checks} checks passed.");
             return 0;

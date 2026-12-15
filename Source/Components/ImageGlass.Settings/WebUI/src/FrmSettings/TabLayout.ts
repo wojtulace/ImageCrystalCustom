@@ -1,7 +1,7 @@
 import { getChangedSettingsFromTab } from '@/helpers';
 import Language from '../common/Language';
 
-type LayoutControlName = 'Toolbar' | 'ToolbarContext' | 'Gallery';
+type LayoutControlName = 'Toolbar' | 'TabBar' | 'ToolbarContext' | 'Gallery';
 type ILayoutObject = Record<LayoutControlName, {
   position: string,
   order: string,
@@ -11,6 +11,7 @@ export default class TabLayout {
   private static get defaultLayout(): ILayoutObject {
     return {
       Toolbar:        { position: 'Top',    order: '0' },
+      TabBar:         { position: 'Top',    order: '1' },
       ToolbarContext: { position: 'Bottom', order: '1' },
       Gallery:        { position: 'Bottom', order: '0' },
     };
@@ -33,6 +34,11 @@ export default class TabLayout {
     query('[name="_Layout.Toolbar.Position"]').addEventListener('change', TabLayout.handleLayoutInputsChanged, false);
     query('[name="_Layout.Toolbar.Order"]').removeEventListener('change', TabLayout.handleLayoutInputsChanged, false);
     query('[name="_Layout.Toolbar.Order"]').addEventListener('change', TabLayout.handleLayoutInputsChanged, false);
+
+    query('[name="_Layout.TabBar.Position"]').removeEventListener('change', TabLayout.handleLayoutInputsChanged, false);
+    query('[name="_Layout.TabBar.Position"]').addEventListener('change', TabLayout.handleLayoutInputsChanged, false);
+    query('[name="_Layout.TabBar.Order"]').removeEventListener('change', TabLayout.handleLayoutInputsChanged, false);
+    query('[name="_Layout.TabBar.Order"]').addEventListener('change', TabLayout.handleLayoutInputsChanged, false);
 
     query('[name="_Layout.ToolbarContext.Position"]').removeEventListener('change', TabLayout.handleLayoutInputsChanged, false);
     query('[name="_Layout.ToolbarContext.Position"]').addEventListener('change', TabLayout.handleLayoutInputsChanged, false);
@@ -154,7 +160,7 @@ export default class TabLayout {
   }) => any): ILayoutObject {
     const layout: Partial<ILayoutObject> = {};
 
-    const controls: LayoutControlName[] = ['Toolbar', 'ToolbarContext', 'Gallery'];
+    const controls: LayoutControlName[] = ['Toolbar', 'TabBar', 'ToolbarContext', 'Gallery'];
     controls.forEach((controlName) => {
       const position = query<HTMLSelectElement>(`[name="_Layout.${controlName}.Position"]`).value || '0';
       const order = query<HTMLSelectElement>(`[name="_Layout.${controlName}.Order"]`).value || '0';
@@ -194,8 +200,8 @@ export default class TabLayout {
     const btnContentEl = btnEl.querySelector('*') as HTMLElement;
     e.dataTransfer.setDragImage(btnContentEl, -20, 0);
 
-    // don't allow to drop toolbar to left/right position
-    if (fromControlName.toLowerCase().includes('toolbar')) {
+    // don't allow to drop toolbar or tab bar to left/right position
+    if (fromControlName.toLowerCase().includes('toolbar') || fromControlName.toLowerCase().includes('tabbar')) {
       query('[data-position="Left"i] .region-drop').classList.add('nodrop');
       query('[data-position="Right"i] .region-drop').classList.add('nodrop');
     }
@@ -262,9 +268,10 @@ export default class TabLayout {
     if (!position || !order) return;
 
 
-    // don't allow to drop toolbar to left/right position
-    if ((fromControlName.toLowerCase().includes('toolbar') && (position === 'Left' || position === 'Right'))
-      || toControlName.toLowerCase().includes('toolbar') && (fromPosition === 'Left' || fromPosition === 'Right')) {
+    // don't allow to drop toolbar or tab bar to left/right position
+    const isHorizontalOnly = (name: string) => name.toLowerCase().includes('toolbar') || name.toLowerCase().includes('tabbar');
+    if ((isHorizontalOnly(fromControlName) && (position === 'Left' || position === 'Right'))
+      || (isHorizontalOnly(toControlName) && (fromPosition === 'Left' || fromPosition === 'Right'))) {
       return;
     }
 

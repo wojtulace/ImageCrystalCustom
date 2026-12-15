@@ -157,6 +157,7 @@ public partial class FrmMain
 
             // Update status bar title
             LoadImageInfo(ImageInfoUpdateTypes.Name | ImageInfoUpdateTypes.Path);
+            if (imgIndex == Local.CurrentIndex) UpdateActiveTabTitle(newFilePath);
 
             // Rename image in gallery
             if (imgIndex >= 0 && imgIndex < Gallery.Items.Count)

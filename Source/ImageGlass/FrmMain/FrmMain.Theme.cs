@@ -71,6 +71,12 @@ public partial class FrmMain
         _ = ToolbarContext.UpdateThemeAsync(Config.ToolbarIconHeight);
 
 
+        // tab bar
+        TabBar.EnableTransparent = hasTransparency;
+        TabBar.Theme = Config.Theme;
+        TabBar.UpdateTheme();
+
+
         // viewer
         PicMain.EnableTransparent = hasTransparency;
         PicMain.BackColor = Config.BackgroundColor;

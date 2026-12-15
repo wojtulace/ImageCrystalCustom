@@ -1,6 +1,7 @@
 {
   "ShowGallery": false,
-  "EnableMultiInstances": true,
+  "ShowTabBar": true,
+  "EnableMultiInstances": false,
   "EnableRealTimeFileUpdate": false,
   "NeighbourPreloadCount": 0,
   "SaveMemoryOnMinimize": true,

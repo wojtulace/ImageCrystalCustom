@@ -293,8 +293,8 @@ internal static class Program
         // save init input path
         UpdateInputImagePath();
 
-        // load image file from arg
-        Local.FrmMain.LoadImagesFromCmdArgs(args);
+        // load image file from arg in a new tab (or focus existing tab)
+        Local.FrmMain.OpenFilesFromExternalInstance(args);
 
         // Issues #774, #855: if IG is normal or maximized, do nothing. If IG is minimized,
         // restore it to previous state.

@@ -63,6 +63,14 @@ public partial class FrmMain
 
     private (float X, float Y) GetRememberedScrollRatio() => (_rememberedScrollX, _rememberedScrollY);
 
+    private (float X, float Y) ExportRememberedScrollRatio() => (_rememberedScrollX, _rememberedScrollY);
+
+    private void ImportRememberedScrollRatio(float x, float y)
+    {
+        _rememberedScrollX = Math.Clamp(x, 0f, 1f);
+        _rememberedScrollY = Math.Clamp(y, 0f, 1f);
+    }
+
     private void SaveCurrentScrollPositionAndPauseTracking()
     {
         SaveCurrentScrollPosition();
@@ -77,6 +85,8 @@ public partial class FrmMain
 
     private void ApplyScrollPositionForLoadedImage(string? filePath, bool isNewImage)
     {
+        if (TryApplyPendingTabRestore(filePath)) return;
+
         _scrollPositionTrackingActive = false;
         _scrollPositionFilePath = filePath;
         if (PicMain == null || PicMain.Source == ImageSource.Null || PicMain.IsImageOffloaded) return;

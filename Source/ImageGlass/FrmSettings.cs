@@ -579,7 +579,16 @@ public partial class FrmSettings : WebForm
         var defaults = FrmMain.GetDefaultMenuHotkeys();
         var current = FrmMain.CurrentMenuHotkeys;
         var lang = Config.Language;
-        string[] priority = [nameof(FrmMain.MnuUndo), nameof(FrmMain.MnuScrollPositionMode)];
+        string[] priority = [
+            nameof(FrmMain.MnuUndo),
+            nameof(FrmMain.MnuScrollPositionMode),
+            nameof(FrmMain.MnuToggleTabBar),
+            nameof(FrmMain.MnuNextTab),
+            nameof(FrmMain.MnuPrevTab),
+            nameof(FrmMain.MnuReopenClosedTab),
+            nameof(FrmMain.MnuCloseTab),
+            nameof(FrmMain.MnuNewTab),
+        ];
 
         var orderedKeys = priority
             .Where(defaults.ContainsKey)

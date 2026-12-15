@@ -534,6 +534,14 @@ public class IgLang : IDictionary<string, string>
             #region Layout
             { "FrmMain.MnuLayout", "Layout" }, //v3.0
             { "FrmMain.MnuToggleToolbar", "Toolbar" }, //v3.0
+            { "FrmMain.MnuToggleTabBar", "Tab bar" },
+            { "FrmMain.MnuNewTab", "New tab" },
+            { "FrmMain.MnuCloseTab", "Close tab" },
+            { "FrmMain.MnuNextTab", "Next tab" },
+            { "FrmMain.MnuPrevTab", "Previous tab" },
+            { "FrmMain.MnuReopenClosedTab", "Reopen closed tab" },
+            { "FrmMain.MnuReopenClosedTab._Empty", "No recently closed tab to reopen." },
+            { "FrmMain.TabBar._NewTab", "New tab" },
             { "FrmMain.MnuToggleGallery", "Gallery panel" }, //v3.0
             { "FrmMain.MnuToggleCheckerboard", "Checkerboard background" }, //v3.0, updated v5.0
             { "FrmMain.MnuToggleTopMost", "Keep window always on top" }, //v3.2
@@ -753,9 +761,11 @@ public class IgLang : IDictionary<string, string>
             // Layout > Layout
             { "FrmSettings.Layout._Order", "Order" },
             { "FrmSettings.Layout._Toolbar", "Toolbar" },
+            { "FrmSettings.Layout._TabBar", "Tab bar" },
             { "FrmSettings.Layout._ToolbarContext", "Contextual toolbar" },
             { "FrmSettings.Layout._Gallery", "Gallery" },
             { "FrmSettings.Layout._ToolbarPosition", "Toolbar position" },
+            { "FrmSettings.Layout._TabBarPosition", "Tab bar position" },
             { "FrmSettings.Layout._ToolbarContextPosition", "Contextual toolbar position" },
             { "FrmSettings.Layout._GalleryPosition", "Gallery position" },
             #endregion // Tab Layout

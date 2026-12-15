@@ -293,6 +293,8 @@ public partial class FrmMain
 
     private void PicMain_MouseWheel(object? sender, MouseEventArgs e)
     {
+        if (TabBar.HandleWheelDelta(e.Delta)) return;
+
         MouseWheelAction action;
 
         var eventType = ModifierKeys switch

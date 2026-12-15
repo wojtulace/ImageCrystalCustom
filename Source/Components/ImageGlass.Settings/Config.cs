@@ -183,6 +183,12 @@ public static class Config
     public static bool ShowToolbar { get; set; } = true;
 
     /// <summary>
+    /// Gets, sets whether the tab bar stays pinned when 2+ tabs are open
+    /// (when false, it auto-hides and slides out on hover/touch).
+    /// </summary>
+    public static bool ShowTabBar { get; set; } = true;
+
+    /// <summary>
     /// Gets, sets value of visibility of Frame Navigation tool on startup
     /// </summary>
     public static bool ShowFrameNavTool { get; set; } = false;
@@ -723,6 +729,7 @@ public static class Config
         ShowGalleryFileName = items.GetValueEx(nameof(ShowGalleryFileName), ShowGalleryFileName);
         ShowWelcomeImage = items.GetValueEx(nameof(ShowWelcomeImage), ShowWelcomeImage);
         ShowToolbar = items.GetValueEx(nameof(ShowToolbar), ShowToolbar);
+        ShowTabBar = items.GetValueEx(nameof(ShowTabBar), ShowTabBar);
         ShowFrameNavTool = items.GetValueEx(nameof(ShowFrameNavTool), ShowFrameNavTool);
         ShowAppIcon = items.GetValueEx(nameof(ShowAppIcon), ShowAppIcon);
         EnableLoopBackNavigation = items.GetValueEx(nameof(EnableLoopBackNavigation), EnableLoopBackNavigation);
@@ -1199,6 +1206,7 @@ public static class Config
         _ = settings.TryAdd(nameof(ShowGalleryFileName), ShowGalleryFileName);
         _ = settings.TryAdd(nameof(ShowWelcomeImage), ShowWelcomeImage);
         _ = settings.TryAdd(nameof(ShowToolbar), ShowToolbar);
+        _ = settings.TryAdd(nameof(ShowTabBar), ShowTabBar);
         _ = settings.TryAdd(nameof(ShowFrameNavTool), ShowFrameNavTool);
         _ = settings.TryAdd(nameof(ShowAppIcon), ShowAppIcon);
         _ = settings.TryAdd(nameof(EnableLoopBackNavigation), EnableLoopBackNavigation);

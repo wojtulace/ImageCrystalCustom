@@ -16,6 +16,18 @@ public partial class FrmMain
 
     internal bool HasUndoActions => _undoHistory.Count > 0;
 
+    private LinkedList<UndoableFileAction> ExportUndoHistory() => new(_undoHistory);
+
+    private void ImportUndoHistory(IEnumerable<UndoableFileAction>? actions)
+    {
+        _undoHistory.Clear();
+        if (actions == null) return;
+        foreach (var action in actions)
+        {
+            _undoHistory.AddLast(action);
+        }
+    }
+
     private void PushUndoAction(UndoableFileAction action)
     {
         _undoHistory.AddFirst(action);
@@ -116,6 +128,7 @@ public partial class FrmMain
                 if (imgIndex == Local.CurrentIndex)
                 {
                     LoadImageInfo(ImageInfoUpdateTypes.Name | ImageInfoUpdateTypes.Path);
+                    UpdateActiveTabTitle(action.OldFilePath);
                 }
                 else
                 {

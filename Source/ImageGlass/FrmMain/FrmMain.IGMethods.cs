@@ -133,6 +133,7 @@ public partial class FrmMain
     {
         SaveCurrentScrollPosition();
         _scrollPositionFilePath = null;
+        UpdateActiveTabTitle(null);
         SetSessionPhotoPath(null);
         // cancel the current loading image
         _loadCancelTokenSrc?.Cancel();
@@ -2080,6 +2081,7 @@ public partial class FrmMain
             RecordUndoRename(oldFilePath, newFilePath);
             RenameSessionPhotoPath(oldFilePath, newFilePath);
             RenameScrollPositionEntry(oldFilePath, newFilePath);
+            UpdateActiveTabTitle(newFilePath);
             if (!Config.EnableRealTimeFileUpdate)
             {
                 Local.Images.SetFileName(Local.CurrentIndex, newFilePath);
@@ -2448,6 +2450,10 @@ public partial class FrmMain
                 vertGap += ToolbarContext.Height;
             }
         }
+        if (TabBar.Visible && !TabBar.IsOverlayMode)
+        {
+            vertGap += TabBar.Height;
+        }
 
 
         // get current screen
@@ -2658,6 +2664,7 @@ public partial class FrmMain
             _windowBound = Bounds;
             _windowState = WindowState;
             if (hideToolbar) _showToolbar = Config.ShowToolbar;
+            if (hideToolbar) _showTabBarBeforeFullscreen = Config.ShowTabBar;
             if (hideThumbnails) _showGallery = Config.ShowGallery;
 
             if (changeWindowState)
@@ -2671,6 +2678,7 @@ public partial class FrmMain
             if (hideToolbar)
             {
                 IG_ToggleToolbar(false);
+                IG_ToggleTabBar(false);
             }
             // hide thumbnail
             if (hideThumbnails)
@@ -2692,12 +2700,17 @@ public partial class FrmMain
 
             // restore last state of the window
             if (hideToolbar) Config.ShowToolbar = _showToolbar;
+            if (hideToolbar) Config.ShowTabBar = _showTabBarBeforeFullscreen;
             if (hideThumbnails) Config.ShowGallery = _showGallery;
 
             if (hideToolbar && Config.ShowToolbar)
             {
                 // Show toolbar
                 IG_ToggleToolbar(true);
+            }
+            if (hideToolbar)
+            {
+                UpdateTabBarLayoutAndVisibility(performLayout: false);
             }
             if (hideThumbnails && Config.ShowGallery)
             {

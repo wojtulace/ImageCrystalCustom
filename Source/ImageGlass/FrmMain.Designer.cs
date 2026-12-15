@@ -137,8 +137,15 @@ namespace ImageGlass
             toolStripMenuItem7 = new ToolStripSeparator();
             MnuLayout = new ToolStripMenuItem();
             MnuToggleToolbar = new ToolStripMenuItem();
+            MnuToggleTabBar = new ToolStripMenuItem();
             MnuToggleGallery = new ToolStripMenuItem();
             MnuToggleCheckerboard = new ToolStripMenuItem();
+            toolStripSeparatorTabs = new ToolStripSeparator();
+            MnuNewTab = new ToolStripMenuItem();
+            MnuCloseTab = new ToolStripMenuItem();
+            MnuNextTab = new ToolStripMenuItem();
+            MnuPrevTab = new ToolStripMenuItem();
+            MnuReopenClosedTab = new ToolStripMenuItem();
             toolStripMenuItem20 = new ToolStripSeparator();
             MnuToggleTopMost = new ToolStripMenuItem();
             MnuChangeBackgroundColor = new ToolStripMenuItem();
@@ -939,7 +946,7 @@ namespace ImageGlass
             // 
             // MnuLayout
             // 
-            MnuLayout.DropDownItems.AddRange(new ToolStripItem[] { MnuToggleToolbar, MnuToggleGallery, MnuToggleCheckerboard, toolStripMenuItem20, MnuToggleTopMost, MnuChangeBackgroundColor });
+            MnuLayout.DropDownItems.AddRange(new ToolStripItem[] { MnuToggleToolbar, MnuToggleTabBar, MnuToggleGallery, MnuToggleCheckerboard, toolStripSeparatorTabs, MnuNewTab, MnuCloseTab, MnuNextTab, MnuPrevTab, MnuReopenClosedTab, toolStripMenuItem20, MnuToggleTopMost, MnuChangeBackgroundColor });
             MnuLayout.Image = (Image)resources.GetObject("MnuLayout.Image");
             MnuLayout.ImageAlign = ContentAlignment.MiddleLeft;
             MnuLayout.ImageScaling = ToolStripItemImageScaling.None;
@@ -954,6 +961,54 @@ namespace ImageGlass
             MnuToggleToolbar.Size = new Size(229, 22);
             MnuToggleToolbar.Text = "[Toolbar]";
             MnuToggleToolbar.Click += MnuToggleToolbar_Click;
+            // 
+            // MnuToggleTabBar
+            // 
+            MnuToggleTabBar.CheckOnClick = true;
+            MnuToggleTabBar.Name = "MnuToggleTabBar";
+            MnuToggleTabBar.Size = new Size(229, 22);
+            MnuToggleTabBar.Text = "[Tab bar]";
+            MnuToggleTabBar.Click += MnuToggleTabBar_Click;
+            // 
+            // toolStripSeparatorTabs
+            // 
+            toolStripSeparatorTabs.Name = "toolStripSeparatorTabs";
+            toolStripSeparatorTabs.Size = new Size(226, 6);
+            // 
+            // MnuNewTab
+            // 
+            MnuNewTab.Name = "MnuNewTab";
+            MnuNewTab.Size = new Size(229, 22);
+            MnuNewTab.Text = "[New tab]";
+            MnuNewTab.Click += MnuNewTab_Click;
+            // 
+            // MnuCloseTab
+            // 
+            MnuCloseTab.Name = "MnuCloseTab";
+            MnuCloseTab.Size = new Size(229, 22);
+            MnuCloseTab.Text = "[Close tab]";
+            MnuCloseTab.Click += MnuCloseTab_Click;
+            // 
+            // MnuNextTab
+            // 
+            MnuNextTab.Name = "MnuNextTab";
+            MnuNextTab.Size = new Size(229, 22);
+            MnuNextTab.Text = "[Next tab]";
+            MnuNextTab.Click += MnuNextTab_Click;
+            // 
+            // MnuPrevTab
+            // 
+            MnuPrevTab.Name = "MnuPrevTab";
+            MnuPrevTab.Size = new Size(229, 22);
+            MnuPrevTab.Text = "[Previous tab]";
+            MnuPrevTab.Click += MnuPrevTab_Click;
+            // 
+            // MnuReopenClosedTab
+            // 
+            MnuReopenClosedTab.Name = "MnuReopenClosedTab";
+            MnuReopenClosedTab.Size = new Size(229, 22);
+            MnuReopenClosedTab.Text = "[Reopen closed tab]";
+            MnuReopenClosedTab.Click += MnuReopenClosedTab_Click;
             // 
             // MnuToggleGallery
             // 
@@ -1381,6 +1436,13 @@ namespace ImageGlass
         public ToolStripMenuItem MnuPanToTop;
         public ToolStripMenuItem MnuPanToBottom;
         public ToolStripMenuItem MnuScrollPositionMode;
+        public ToolStripMenuItem MnuToggleTabBar;
+        private ToolStripSeparator toolStripSeparatorTabs;
+        public ToolStripMenuItem MnuNewTab;
+        public ToolStripMenuItem MnuCloseTab;
+        public ToolStripMenuItem MnuNextTab;
+        public ToolStripMenuItem MnuPrevTab;
+        public ToolStripMenuItem MnuReopenClosedTab;
         public Viewer.ViewerCanvas PicMain;
         public UI.ModernToolbar Toolbar;
         public Gallery.ImageGallery Gallery;

@@ -239,7 +239,7 @@
 
   // app layout mapping
   .app-layout {
-    height: calc(390px * var(--fontScale));
+    height: calc(460px * var(--fontScale));
     width: calc(360px * var(--fontScale));
     display: grid;
     grid-template-areas: "region-top region-top region-top"

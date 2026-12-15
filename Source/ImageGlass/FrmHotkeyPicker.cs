@@ -85,6 +85,21 @@ public partial class FrmHotkeyPicker : DialogForm
     }
 
 
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (TxtHotkey.Focused
+            && (keyData & Keys.KeyCode) == Keys.Tab
+            && (keyData & (Keys.Control | Keys.Alt)) != 0)
+        {
+            _inputKeys = keyData;
+            TxtHotkey.Text = new Hotkey(_inputKeys).ToString();
+            return true;
+        }
+
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
