@@ -336,62 +336,72 @@ public class ModernTabBar : Control
 
         if (_reorderingTabIndex >= 0 && _activeTouchPointerId == 0 && e.Button == MouseButtons.Left)
         {
-            var dx = e.X - _dragStartX;
-            if (!_isReordering && Math.Abs(dx) >= this.ScaleToDpi(6))
+            if (UpdateTabReorderDrag(e.X, captureMouse: true))
             {
-                _isReordering = true;
-                Capture = true;
-                if (_reorderingTabIndex != _selectedIndex)
-                {
-                    TabSelected?.Invoke(this, new(_reorderingTabIndex));
-                }
-            }
-
-            if (_isReordering && _reorderingTabIndex >= 0 && _reorderingTabIndex < _tabRects.Count)
-            {
-                _reorderCurrentX = e.X;
-
-                // Auto-scroll strip when dragging near left/right edges of an overflowing tab bar
-                var edgeZone = this.ScaleToDpi(24);
-                if (_maxScrollOffset > 0)
-                {
-                    if (e.X < _stripViewport.Left + edgeZone)
-                        SetScrollOffset(_scrollOffset - this.ScaleToDpi(10));
-                    else if (e.X > _stripViewport.Right - edgeZone)
-                        SetScrollOffset(_scrollOffset + this.ScaleToDpi(10));
-                }
-
-                var draggedWidth = _tabRects[_reorderingTabIndex].Width;
-                var dragLeft = Math.Clamp(_reorderCurrentX - _reorderGrabOffsetX,
-                    _stripViewport.Left,
-                    Math.Max(_stripViewport.Left, _stripViewport.Right - draggedWidth));
-                var dragMidX = dragLeft + draggedWidth / 2;
-
-                if (_reorderingTabIndex > 0)
-                {
-                    var prevRect = _tabRects[_reorderingTabIndex - 1];
-                    if (dragMidX < prevRect.Left + prevRect.Width / 2)
-                    {
-                        SwapTabVisualOrder(_reorderingTabIndex, _reorderingTabIndex - 1);
-                        _reorderingTabIndex--;
-                    }
-                }
-                if (_reorderingTabIndex < _tabs.Count - 1)
-                {
-                    var nextRect = _tabRects[_reorderingTabIndex + 1];
-                    if (dragMidX > nextRect.Left + nextRect.Width / 2)
-                    {
-                        SwapTabVisualOrder(_reorderingTabIndex, _reorderingTabIndex + 1);
-                        _reorderingTabIndex++;
-                    }
-                }
-
-                Invalidate();
                 return;
             }
         }
 
         UpdateHoverState(e.Location);
+    }
+
+    private bool UpdateTabReorderDrag(int pointerX, bool captureMouse)
+    {
+        var dx = pointerX - _dragStartX;
+        if (!_isReordering && Math.Abs(dx) >= this.ScaleToDpi(6))
+        {
+            _isReordering = true;
+            if (captureMouse) Capture = true;
+            if (_reorderingTabIndex != _selectedIndex)
+            {
+                TabSelected?.Invoke(this, new(_reorderingTabIndex));
+            }
+        }
+
+        if (!_isReordering || _reorderingTabIndex < 0 || _reorderingTabIndex >= _tabRects.Count)
+        {
+            return false;
+        }
+
+        _reorderCurrentX = pointerX;
+
+        // Auto-scroll strip when dragging near left/right edges of an overflowing tab bar
+        var edgeZone = this.ScaleToDpi(24);
+        if (_maxScrollOffset > 0)
+        {
+            if (pointerX < _stripViewport.Left + edgeZone)
+                SetScrollOffset(_scrollOffset - this.ScaleToDpi(10));
+            else if (pointerX > _stripViewport.Right - edgeZone)
+                SetScrollOffset(_scrollOffset + this.ScaleToDpi(10));
+        }
+
+        var draggedWidth = _tabRects[_reorderingTabIndex].Width;
+        var dragLeft = Math.Clamp(_reorderCurrentX - _reorderGrabOffsetX,
+            _stripViewport.Left,
+            Math.Max(_stripViewport.Left, _stripViewport.Right - draggedWidth));
+        var dragMidX = dragLeft + draggedWidth / 2;
+
+        if (_reorderingTabIndex > 0)
+        {
+            var prevRect = _tabRects[_reorderingTabIndex - 1];
+            if (dragMidX < prevRect.Left + prevRect.Width / 2)
+            {
+                SwapTabVisualOrder(_reorderingTabIndex, _reorderingTabIndex - 1);
+                _reorderingTabIndex--;
+            }
+        }
+        if (_reorderingTabIndex < _tabs.Count - 1)
+        {
+            var nextRect = _tabRects[_reorderingTabIndex + 1];
+            if (dragMidX > nextRect.Left + nextRect.Width / 2)
+            {
+                SwapTabVisualOrder(_reorderingTabIndex, _reorderingTabIndex + 1);
+                _reorderingTabIndex++;
+            }
+        }
+
+        Invalidate();
+        return true;
     }
 
     private void SwapTabVisualOrder(int fromIndex, int toIndex)
@@ -542,6 +552,21 @@ public class ModernTabBar : Control
                     _leftDownCloseIndex = HitTestClose(pt);
                     _leftDownTabIndex = HitTestTab(pt);
                     _leftDownNewTab = _newTabRect.Contains(pt);
+
+                    // Prioritize touch drag-to-reorder on tabs (with edge auto-scroll if overflowing)
+                    if (_leftDownTabIndex >= 0 && _leftDownCloseIndex < 0 && _tabs.Count > 1)
+                    {
+                        _reorderingTabIndex = _leftDownTabIndex;
+                        _isReordering = false;
+                        _reorderCurrentX = pt.X;
+                        _reorderGrabOffsetX = pt.X - _tabRects[_leftDownTabIndex].Left;
+                    }
+                    else
+                    {
+                        _reorderingTabIndex = -1;
+                        _isReordering = false;
+                    }
+
                     UpdateHoverState(pt);
                     m.Result = IntPtr.Zero;
                     return;
@@ -549,14 +574,24 @@ public class ModernTabBar : Control
 
                 if (m.Msg == WM_POINTERUPDATE && _isPointerDragging && _activeTouchPointerId == pointerId)
                 {
-                    var dx = pt.X - _dragStartX;
-                    if (!_pointerDragMoved && Math.Abs(dx) >= this.ScaleToDpi(8))
+                    if (_reorderingTabIndex >= 0)
                     {
-                        _pointerDragMoved = true;
+                        if (UpdateTabReorderDrag(pt.X, captureMouse: false))
+                        {
+                            _pointerDragMoved = true;
+                        }
                     }
-                    if (_pointerDragMoved && _maxScrollOffset > 0)
+                    else
                     {
-                        SetScrollOffset(_dragStartScrollOffset - dx);
+                        var dx = pt.X - _dragStartX;
+                        if (!_pointerDragMoved && Math.Abs(dx) >= this.ScaleToDpi(8))
+                        {
+                            _pointerDragMoved = true;
+                        }
+                        if (_pointerDragMoved && _maxScrollOffset > 0)
+                        {
+                            SetScrollOffset(_dragStartScrollOffset - dx);
+                        }
                     }
                     m.Result = IntPtr.Zero;
                     return;
@@ -564,12 +599,19 @@ public class ModernTabBar : Control
 
                 if (m.Msg is WM_POINTERUP or WM_POINTERCAPTURECHANGED && _activeTouchPointerId == pointerId)
                 {
-                    var wasDragged = _pointerDragMoved;
+                    var wasReordered = _isReordering;
+                    var wasDragged = _pointerDragMoved || wasReordered;
                     _isPointerDragging = false;
                     _pointerDragMoved = false;
+                    _isReordering = false;
+                    _reorderingTabIndex = -1;
                     _activeTouchPointerId = 0;
 
-                    if (m.Msg == WM_POINTERUP && !wasDragged)
+                    if (wasReordered)
+                    {
+                        Invalidate();
+                    }
+                    else if (m.Msg == WM_POINTERUP && !wasDragged)
                     {
                         var upClose = HitTestClose(pt);
                         if (_leftDownCloseIndex >= 0 && upClose == _leftDownCloseIndex)
