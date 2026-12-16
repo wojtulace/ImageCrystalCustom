@@ -1,72 +1,73 @@
-# ImageCrystal Custom — Changelog (vs natywny ImageCrystal 9.9.1)
+# ImageCrystal Custom — Changelog (vs stock ImageCrystal 9.9.1)
 
-Lekka, przenośna kompilacja **win-x64** (wymaga zainstalowanego środowiska **.NET 10 Desktop Runtime**, bez jego dołączania do paczki).
-
----
-
-## 1. System zakładek (styl Windows 11 / przeglądarkowy)
-- **Nowy pasek zakładek (`ModernTabBar`)**:
-  - Dopasowany do motywu aplikacji (ciemny/jasny + kolor akcentu Windows), czysty wygląd bez obramowań 1 px, z nazwą pliku, pełną ścieżką w podpowiedzi po najechaniu, przyciskiem `×` oraz przyciskiem `+`.
-  - **Przeciąganie kolejności kart na żywo** — zarówno **myszką**, jak i **palcem (touch)** z automatycznym przewijaniem paska przy krawędziach, gdy kart jest bardzo dużo.
-  - **Środkowy przycisk myszy** na najechaną kartę zamyka ją.
-  - **Kółko myszy** przewija przepełniony pasek wyłącznie po najechaniu kursorem nad pasek (nie przybliża zdjęcia pod spodem).
-- **Integracja z `Settings → Layout`**:
-  - **Tab bar** jest 4. przeciągalnym elementem mapy układu (góra/dół, kolejność 0–3).
-- **Inteligentna widoczność i tryb hybrydowy (auto-hide overlay)**:
-  - Przy **mniej niż 2 kartach** pasek nigdy się nie pojawia (0 px, niezależnie od ustawień).
-  - Przy **≥ 2 kartach**: włączony = zadokowany w swoim slocie z Layoutu; wyłączony = chowa się całkowicie i wysuwa jako nakładka (overlay) bez przesuwania zdjęcia po najechaniu kursorem lub dotknięciu w pełne pole 2D paska (przy `order 0` zakotwiczony przy samej krawędzi okna).
-  - Opcja **Hide toolbar and tab bar in Full Screen mode** automatycznie chowa Tab bar w tryb wysuwany na pełnym ekranie (`F11`) i przywraca go po wyjściu.
-- **Niezależność każdej karty (bez zjadania RAM-u)**:
-  - Każda karta ma własny folder/listę zdjęć, własny aktualny tryb zoomu (w tym własny Smart Lock Zoom), własną pozycję scrolla i własny stos `Undo`. Karty w tle nie trzymają ciężkich bitmap w pamięci RAM.
-- **Otwieranie nowych kart**:
-  - Kliknięcie kolejnego zdjęcia w Eksploratorze (przy odznaczonym `Allow multiple instances`), **Open file (`Ctrl+O`)** (obsługuje wybór wielu plików naraz) oraz **przeciągnięcie plików** na okno lub pasek zakładek otwierają zdjęcia w nowych kartach (lub przełączają na istniejącą kartę, jeśli ten plik już jest otwarty).
-- **Przywracanie zamkniętych kart (`Ctrl+Shift+T`)**:
-  - Stos do 25 ostatnio zamkniętych kart z przywracaniem na pierwotną pozycję wraz ze stanem zoomu, scrolla i `Undo`.
+Lightweight portable **win-x64** build (framework-dependent — requires **.NET 10 Desktop Runtime** installed on the system; no bundled runtime).
 
 ---
 
-## 2. Zoom i Smart Lock Zoom
-- **Domyślny tryb startowy: `Scale to fit`** + nowa lista **Default zoom mode on startup** w **Settings → Viewer → Zooming**.
-- **Tryb zoomu w obrębie sesji / karty**: przełączanie trybów podczas oglądania nie nadpisuje domyślnego trybu startowego w `igconfig.json` i wyświetla wyśrodkowane mini-potwierdzenie aktywnego trybu (np. *Scale to fit*, *Scale to fill*, *Lock zoom ratio*).
-- **Smart Lock Zoom** (z przełącznikiem w **Settings → Viewer → Zooming**, domyślnie włączony):
-  - Zamiast sztywnego procentu powiększenia pamięta **szerokość zajmowaną przez zdjęcie na ekranie (boczne marginesy)** niezależnie od rozdzielczości obrazów — aktywny od razu od pierwszego wczytanego zdjęcia, także przy starcie bezpośrednio w `LockZoom`.
-  - Odznaczenie w ustawieniach przywraca klasyczny, procentowy `LockZoom`.
-- Naprawiony błąd upstreamu w `ViewerCanvas.SetZoomMode`, gdzie flaga `IsZoomModeChange` zawsze zwracała `false`.
+## 1. Tab System (Windows 11 / Browser-style)
+- **Custom themed tab bar (`ModernTabBar`)**:
+  - Matches the active dark/light theme and Windows accent color, borderless clean styling, shows filename with full path tooltip on hover, `×` close button, and `+` new-tab button.
+  - **Live drag-to-reorder tabs** with both **mouse** and **touch** (with automatic edge scrolling when the tab strip overflows).
+  - **Middle-click** any hovered tab to close it.
+  - **Mouse wheel** scrolls an overflowing tab strip only while hovering over the tab bar (never zooms the image underneath).
+- **Integrated into `Settings → Layout`**:
+  - **Tab bar** is a 4th draggable bar in the Layout map (Top/Bottom, order `0–3`).
+- **Smart visibility & hybrid auto-hide overlay**:
+  - **Never shown when fewer than 2 tabs are open** (0 px, regardless of settings).
+  - **With 2+ tabs**: enabled = pinned in its Layout slot; disabled = completely hidden and slides out as a floating overlay without shifting the image when hovering or touching its full 2D footprint (anchored to the outer window edge when order is `0`).
+  - **Hide toolbar and tab bar in Full Screen mode** automatically switches the tab bar to auto-hide peek in Full Screen (`F11`) and restores it on exit.
+- **Independent per-tab state without RAM bloat**:
+  - Each tab keeps its own folder/image list, active session zoom mode (including its own Smart Lock Zoom width ratio), scroll position, and Undo stack. Background tabs do not retain decoded full-size bitmaps in RAM.
+- **Smart new-tab opening**:
+  - Opening images from Windows Explorer (with `Allow multiple instances` off), **Open file (`Ctrl+O`)** (now supports multi-select), or dragging & dropping files onto the viewer or tab bar opens them in new tabs (or focuses an existing tab if that exact file is already open).
+- **Reopen closed tabs (`Ctrl+Shift+T`)**:
+  - Restores up to 25 recently closed tabs at their former index along with their zoom, scroll, and Undo state.
 
 ---
 
-## 3. 3-stanowy przełącznik pozycji scrolla
-- **Przycisk na pasku narzędzi + menu + bindowalny skrót**:
-  - **Center (default)** — klasyczne wyśrodkowanie obrazu.
-  - **Always top** — każde zdjęcie otwiera się od samej górnej krawędzi.
-  - **Remember** — przenosi proporcjonalną pozycję scrolla (0%–100% osobno dla osi pionowej i poziomej) pomiędzy zdjęciami bez zerowania po minięciu małych, nieprzewijalnych obrazów.
-  - Przywracanie scrolla wykonuje się po `Window Fit` z wstrzymaniem zapisu podczas ładowania podglądu.
+## 2. Zoom & Smart Lock Zoom
+- **Default startup zoom mode: `Scale to fit`** + new **Default zoom mode on startup** selector in **Settings → Viewer → Zooming**.
+- **Session/tab-scoped zoom switching**: changing zoom modes while browsing no longer overwrites the startup default in `igconfig.json`, and displays a centered in-app confirmation toast (*Scale to fit*, *Scale to fill*, *Lock zoom ratio*, etc.).
+- **Smart Lock Zoom** (toggleable in **Settings → Viewer → Zooming**, enabled by default):
+  - Preserves **horizontal viewport occupancy / side margins** across images of any resolution instead of a fixed zoom percentage — activates immediately from the first loaded image even when starting directly in `LockZoom`.
+  - Uncheck in Settings for classic fixed-percentage `LockZoom`.
+- Fixed upstream bug in `ViewerCanvas.SetZoomMode` where `IsZoomModeChange` was always `false`.
 
 ---
 
-## 4. Cofanie (`Undo`) i odblokowana zakładka `Settings → Keyboard`
-- **Cofanie operacji na plikach (`Ctrl+Z`, bindowalne)**:
-  - Cofanie **usunięcia do Kosza Windows** (natywny parser plików `$I`/`$R` Kosza Windows 10/11 i Vista z obsługą Unicode i ochroną przed nadpisaniem istniejącego pliku).
-  - Cofanie **zmiany nazwy (`F2`)** z synchronizacją listy zdjęć, galerii i tytułu zakładki.
-- **Odblokowana i dokończona zakładka `Settings → Keyboard`**:
-  - Wyszukiwanie, edycja i resetowanie wszystkich skrótów menu bezpośrednio w ustawieniach.
-  - Poprawiona obsługa skrótów z klawiszem `Tab` (`Ctrl+Tab`, `Ctrl+Shift+Tab`) w `FrmMain.ProcessCmdKey` oraz oknie wyboru skrótu `FrmHotkeyPicker`.
-  - Obsługa bindowania **środkowego przycisku myszy (`MButton`, także z modyfikatorami typu `Ctrl+MButton`)** bezpośrednio w **Settings → Keyboard** (nadpisuje domyślne kliknięcie kółkiem na zdjęciu, nie koliduje ze środkowym klikiem zamykającym kartę na pasku zakładek).
-  - Odchudzone i uporządkowane **menu kontekstowe (PPM)**: **Open file…** na samej górze, dodane **Settings**, **Tab bar** oraz zawsze dostępne **Undo** po usunięciu ostatniego zdjęcia; usunięte rzadkie pozycje zaśmiecające PPM (nadal dostępne w głównym menu `≡`).
-  - Domyślne skróty: `Ctrl+Z` (Undo), `Shift+T` (Tab bar), `Ctrl+Tab` (Next tab), `Ctrl+Shift+Tab` (Previous tab), `Ctrl+Shift+T` (Reopen closed tab), `Ctrl+W` (Close tab — przy ostatniej karcie zamyka okno; `Esc` zamyka całe okno bez kolizji z `Ctrl+W`).
+## 3. 3-State Scroll Position Toggle
+- **Toolbar button + menu item + bindable hotkey**:
+  - **Center (default)** — classic centered view.
+  - **Always top** — every image opens anchored to the top edge.
+  - **Remember** — carries normalized scroll position (`0%–100%` per scrollable axis) across images without losing position when passing through smaller non-scrollable images.
+  - Restores scroll position after `Window Fit` and pauses recording while loading previews.
 
 ---
 
-## 5. Poprawki stabilności, pamięci i bezpieczeństwa (audyt ImageCrystal 9.9.1)
-- Poprawione odtwarzanie zminimalizowanego obrazu (offload) po zmianie rozmiaru okna, maksymalizacji i zmianie DPI oraz wyścig anulowania w `ReloadOffloadedImageAsync`.
-- Poprawki wielowątkowości w `NeighbourImageCache` (`DisposeOrDeferLocked`, odczyt `GetMetadata` poza lockiem, niewrażliwość na wielkość liter w `SingleFrameFormats`).
-- Zabezpieczenie granic indeksu `Gallery.Items.RemoveAt` przy znikających i usuwanych plikach.
-- Synchronizacja mutexem i cache znacznika czasu w `Config.ReloadPhotoPreferences`.
-- Zabezpieczenie 64-bitowych offsetów i wymiarów 0 px w `MagickBitmap`, dodatkowa blokada schematów `ws`/`wss`/`ftp` w `Web2` oraz bezpieczniejszy zapis w `PhotoSessionWriter`.
+## 4. Undo, Right-Click Menu & Unlocked `Settings → Keyboard`
+- **Bindable File Undo (`Ctrl+Z`)**:
+  - **Undo Recycle Bin deletion** via native Windows 10/11 & Vista `$I`/`$R` parser with Unicode support and overwrite protection.
+  - **Undo Rename (`F2`)** keeping the image list, gallery, and active tab title synchronized.
+- **Unlocked & completed `Settings → Keyboard`**:
+  - Search, edit, and reset all menu hotkeys directly from Settings without editing `igconfig.json`.
+  - Full support for `Tab`-based shortcuts (`Ctrl+Tab`, `Ctrl+Shift+Tab`) in both `FrmMain.ProcessCmdKey` and `FrmHotkeyPicker`.
+  - Support for binding **Middle Mouse Button (`MButton`, including modifiers like `Ctrl+MButton`)** directly in **Settings → Keyboard** (overrides default middle-click on the image without interfering with middle-click tab closing).
+  - Default bindings: `Ctrl+Z` (Undo), `Shift+T` (Tab bar), `Ctrl+Tab` (Next tab), `Ctrl+Shift+Tab` (Previous tab), `Ctrl+Shift+T` (Reopen closed tab), `Ctrl+W` (Close tab — closes window on last tab; `Esc` exits the window without colliding with `Ctrl+W`).
+- **Streamlined right-click context menu**:
+  - Placed **Open file…** at the top, added **Settings** and **Tab bar**, kept **Undo** accessible even after deleting the last image in a folder, and moved rarely used clutter out of the context menu (still available in the main `≡` menu).
 
 ---
 
-## 6. Build CI (GitHub Actions) i testy automatyczne
-- Lekka paczka portable `win-x64` (`SelfContained=false`) z weryfikacją braku dołączonego `coreclr.dll`.
-- Automatyczne publikowanie GitHub Releases przy tagach `v*` wraz z tym changelogiem.
-- Naprawiony deadlock `SynchronizationContext` w `SmokeTests` oraz nowe zestawy testów automatycznych (`Stage2Tests` i `Stage3Tests`).
+## 5. Stability, Memory & Safety Fixes (Audit of ImageCrystal 9.9.1)
+- Fixed minimized offloaded image reload on viewport resize, maximize, and DPI change, plus cancellation race in `ReloadOffloadedImageAsync`.
+- Hardened `NeighbourImageCache` concurrency (`DisposeOrDeferLocked`, `GetMetadata` disk I/O outside lock, case-insensitive `SingleFrameFormats`).
+- Added bounds guards around `Gallery.Items.RemoveAt` for missing or deleted entries.
+- Added mutex synchronization and file-stamp caching to `Config.ReloadPhotoPreferences`.
+- Guarded 64-bit offsets and zero-dimension images in `MagickBitmap`, blocked additional URI schemes (`ws`/`wss`/`ftp`) in `Web2`, and hardened `PhotoSessionWriter`.
+
+---
+
+## 6. Lightweight GitHub Actions CI & Automated Tests
+- Lightweight framework-dependent `win-x64` portable ZIP (`SelfContained=false`) with automated check verifying no `coreclr.dll` is bundled.
+- Automatic GitHub Releases publishing on `v*` tags using this changelog.
+- Fixed WinForms `SynchronizationContext` deadlock in `SmokeTests` and added regression suites (`Stage2Tests` and `Stage3Tests`).
