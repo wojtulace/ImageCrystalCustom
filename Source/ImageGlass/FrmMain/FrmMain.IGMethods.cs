@@ -580,7 +580,10 @@ public partial class FrmMain
             var label = Config.Language.TryGetValue(langKey, out var text) && !string.IsNullOrWhiteSpace(text)
                 ? text
                 : zoomMode.ToString();
-            PicMain.ShowMessage(label, Config.InAppMessageDuration);
+            var durationMs = Config.InAppMessageDuration > 0
+                ? Math.Max(150, Config.InAppMessageDuration / 2)
+                : 0;
+            PicMain.ShowMessage(label, durationMs);
         }
     }
 
