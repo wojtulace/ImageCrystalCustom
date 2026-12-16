@@ -21,9 +21,13 @@ using ImageGlass.Settings;
 
 namespace ImageGlass;
 
-public partial class FrmHotkeyPicker : DialogForm
+public partial class FrmHotkeyPicker : DialogForm, IMessageFilter
 {
+    private const int WM_SETCURSOR = 0x0020;
+    private const int WM_MBUTTONDOWN = 0x0207;
+
     private Keys _inputKeys = Keys.None;
+    private bool _filterRegistered;
 
 
     /// <summary>
@@ -41,14 +45,38 @@ public partial class FrmHotkeyPicker : DialogForm
         MouseDown += HotkeyCapture_MouseDown;
     }
 
+    private void CaptureMiddleMouseButton()
+    {
+        _inputKeys = ModifierKeys | Keys.MButton;
+        TxtHotkey.Text = new Hotkey(_inputKeys).ToString();
+        TxtHotkey.Focus();
+    }
+
     private void HotkeyCapture_MouseDown(object? sender, MouseEventArgs e)
     {
         if (e.Button == MouseButtons.Middle)
         {
-            _inputKeys = ModifierKeys | Keys.MButton;
-            TxtHotkey.Text = new Hotkey(_inputKeys).ToString();
-            TxtHotkey.Focus();
+            CaptureMiddleMouseButton();
         }
+    }
+
+    public bool PreFilterMessage(ref Message m)
+    {
+        if (m.Msg == WM_MBUTTONDOWN)
+        {
+            CaptureMiddleMouseButton();
+            return true;
+        }
+
+        // Clicking middle mouse while cursor is still over the disabled parent Settings window
+        // sends WM_SETCURSOR with HIWORD(lParam) == WM_MBUTTONDOWN (causing the modal flash).
+        if (m.Msg == WM_SETCURSOR && (((long)m.LParam >> 16) & 0xFFFF) == WM_MBUTTONDOWN)
+        {
+            CaptureMiddleMouseButton();
+            return true;
+        }
+
+        return false;
     }
 
 
@@ -69,6 +97,22 @@ public partial class FrmHotkeyPicker : DialogForm
 
         AcceptButton = null;
         TxtHotkey.Select();
+
+        if (!_filterRegistered)
+        {
+            Application.AddMessageFilter(this);
+            _filterRegistered = true;
+        }
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        if (_filterRegistered)
+        {
+            Application.RemoveMessageFilter(this);
+            _filterRegistered = false;
+        }
+        base.OnFormClosed(e);
     }
 
 
