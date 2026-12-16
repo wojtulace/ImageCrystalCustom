@@ -52,7 +52,7 @@ Lekka, przenośna kompilacja **win-x64** (wymaga zainstalowanego środowiska **.
   - Wyszukiwanie, edycja i resetowanie wszystkich skrótów menu bezpośrednio w ustawieniach.
   - Poprawiona obsługa skrótów z klawiszem `Tab` (`Ctrl+Tab`, `Ctrl+Shift+Tab`) w `FrmMain.ProcessCmdKey` oraz oknie wyboru skrótu `FrmHotkeyPicker`.
   - Obsługa bindowania **środkowego przycisku myszy (`MButton`, także z modyfikatorami typu `Ctrl+MButton`)** bezpośrednio w **Settings → Keyboard** (nadpisuje domyślne kliknięcie kółkiem na zdjęciu, nie koliduje ze środkowym klikiem zamykającym kartę na pasku zakładek).
-  - Odchudzone i uporządkowane **menu kontekstowe (PPM)**: dodane **Settings**, **Tab bar**, **Open file…** na pustej karcie oraz zawsze dostępne **Undo** po usunięciu ostatniego zdjęcia; usunięte rzadkie pozycje zaśmiecające PPM (nadal dostępne w głównym menu `≡`).
+  - Odchudzone i uporządkowane **menu kontekstowe (PPM)**: **Open file…** na samej górze, dodane **Settings**, **Tab bar** oraz zawsze dostępne **Undo** po usunięciu ostatniego zdjęcia; usunięte rzadkie pozycje zaśmiecające PPM (nadal dostępne w głównym menu `≡`).
   - Domyślne skróty: `Ctrl+Z` (Undo), `Shift+T` (Tab bar), `Ctrl+Tab` (Next tab), `Ctrl+Shift+Tab` (Previous tab), `Ctrl+Shift+T` (Reopen closed tab), `Ctrl+W` (Close tab — przy ostatniej karcie zamyka okno; `Esc` zamyka całe okno bez kolizji z `Ctrl+W`).
 
 ---

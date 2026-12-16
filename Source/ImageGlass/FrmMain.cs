@@ -2066,15 +2066,14 @@ public partial class FrmMain : ThemedForm
         var imageNotFound = !File.Exists(Local.Images.GetFilePath(Local.CurrentIndex));
 
 
+        // Open file at the very top (opens in new tab if an image is already loaded)
+        MnuContext.Items.Add(MenuUtils.Clone(MnuOpenFile));
+        MnuContext.Items.Add(new ToolStripSeparator());
+
         // View / Layout
         MnuContext.Items.Add(MenuUtils.Clone(MnuToggleToolbar));
         MnuContext.Items.Add(MenuUtils.Clone(MnuToggleTabBar));
         MnuContext.Items.Add(MenuUtils.Clone(MnuToggleTopMost));
-        if (imageNotFound && !hasClipboardImage)
-        {
-            MnuContext.Items.Add(new ToolStripSeparator());
-            MnuContext.Items.Add(MenuUtils.Clone(MnuOpenFile));
-        }
 
 
         // File / Edit
