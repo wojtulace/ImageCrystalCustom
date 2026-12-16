@@ -966,7 +966,7 @@ public class Local
         }
         if (Config.SetFromJson(dict, nameof(Config.ZoomMode)).Done)
         {
-            Local.FrmMain.IG_SetZoomMode(Config.ZoomMode.ToString());
+            Local.FrmMain.IG_SetZoomMode(Config.ZoomMode.ToString(), showMessage: false);
         }
         if (Config.SetFromJson(dict, nameof(Config.EnableSmartLockZoom)).Done)
         {

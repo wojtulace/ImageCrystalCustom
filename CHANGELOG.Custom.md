@@ -27,7 +27,7 @@ Lekka, przenośna kompilacja **win-x64** (wymaga zainstalowanego środowiska **.
 
 ## 2. Zoom i Smart Lock Zoom
 - **Domyślny tryb startowy: `Scale to fit`** + nowa lista **Default zoom mode on startup** w **Settings → Viewer → Zooming**.
-- **Tryb zoomu w obrębie sesji / karty**: przełączanie trybów podczas oglądania nie nadpisuje domyślnego trybu startowego w `igconfig.json`.
+- **Tryb zoomu w obrębie sesji / karty**: przełączanie trybów podczas oglądania nie nadpisuje domyślnego trybu startowego w `igconfig.json` i wyświetla wyśrodkowane mini-potwierdzenie aktywnego trybu (np. *Scale to fit*, *Scale to fill*, *Lock zoom ratio*).
 - **Smart Lock Zoom** (z przełącznikiem w **Settings → Viewer → Zooming**, domyślnie włączony):
   - Zamiast sztywnego procentu powiększenia pamięta **szerokość zajmowaną przez zdjęcie na ekranie (boczne marginesy)** niezależnie od rozdzielczości obrazów — aktywny od razu od pierwszego wczytanego zdjęcia, także przy starcie bezpośrednio w `LockZoom`.
   - Odznaczenie w ustawieniach przywraca klasyczny, procentowy `LockZoom`.

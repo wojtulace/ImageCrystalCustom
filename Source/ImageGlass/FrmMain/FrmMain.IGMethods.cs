@@ -549,9 +549,10 @@ public partial class FrmMain
     /// Sets the zoom mode value
     /// </summary>
     /// <param name="mode"><see cref="ZoomMode"/> value in string</param>
-    public void IG_SetZoomMode(string mode)
+    /// <param name="showMessage">Show centered in-app confirmation message.</param>
+    public void IG_SetZoomMode(string mode, bool showMessage = true)
     {
-        if (PicMain.IsImageOffloaded && DeferUntilFullImage(() => IG_SetZoomMode(mode))) return;
+        if (PicMain.IsImageOffloaded && DeferUntilFullImage(() => IG_SetZoomMode(mode, showMessage))) return;
         var zoomMode = BHelper.ParseEnum<ZoomMode>(mode);
         SessionZoomMode = zoomMode;
         PicMain.ZoomMode = zoomMode;
@@ -572,6 +573,15 @@ public partial class FrmMain
 
         // update toolbar items state
         UpdateToolbarItemsState();
+
+        if (showMessage && PicMain != null)
+        {
+            var langKey = $"_.{nameof(ZoomMode)}._{zoomMode}";
+            var label = Config.Language.TryGetValue(langKey, out var text) && !string.IsNullOrWhiteSpace(text)
+                ? text
+                : zoomMode.ToString();
+            PicMain.ShowMessage(label, Config.InAppMessageDuration);
+        }
     }
 
 
@@ -1395,7 +1405,7 @@ public partial class FrmMain
         Local.ImageTransform.Clear();
 
         // reset zoom mode
-        IG_SetZoomMode(SessionZoomMode.ToString());
+        IG_SetZoomMode(SessionZoomMode.ToString(), showMessage: false);
 
         LoadImageInfo();
     }

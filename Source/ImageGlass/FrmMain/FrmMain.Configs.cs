@@ -188,7 +188,7 @@ public partial class FrmMain
         PicMain.InterpolationScaleDown = Config.ImageInterpolationScaleDown;
         PicMain.InterpolationScaleUp = Config.ImageInterpolationScaleUp;
         PicMain.UseSmartLockZoom = Config.EnableSmartLockZoom;
-        IG_SetZoomMode(Config.ZoomMode.ToString());
+        IG_SetZoomMode(Config.ZoomMode.ToString(), showMessage: false);
 
         if (Config.ZoomMode == ZoomMode.LockZoom)
         {
