@@ -248,7 +248,15 @@ public partial class FrmMain
         }
         else if (e.Button == MouseButtons.Middle)
         {
-            ExecuteMouseAction(MouseClickEvent.WheelClick);
+            var middleKeyData = ModifierKeys | Keys.MButton;
+            if (Config.GetHotkeyActions(CurrentMenuHotkeys, new Hotkey(middleKeyData)).Count > 0)
+            {
+                FrmMain_KeyDown(this, new KeyEventArgs(middleKeyData));
+            }
+            else
+            {
+                ExecuteMouseAction(MouseClickEvent.WheelClick);
+            }
         }
         else if (e.Button == MouseButtons.XButton1)
         {

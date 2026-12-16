@@ -45,6 +45,10 @@ internal static partial class SmokeTests
             && serializedMenuHotkeys.Contains("MnuUndo", StringComparison.Ordinal),
             "FrmSettings.BuildMenuHotkeyItems serializes id and label under BHelper.JsonOptions");
 
+        Check(new Hotkey("MButton").KeyData == System.Windows.Forms.Keys.MButton
+            && new Hotkey("Ctrl+MButton").KeyData == (System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.MButton),
+            "Hotkey parser supports Middle Mouse Button (MButton) and modified combinations");
+
         var savedHotkeys = new Dictionary<string, List<Hotkey>>(Config.MenuHotkeys);
         try
         {

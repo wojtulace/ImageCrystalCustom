@@ -35,6 +35,20 @@ public partial class FrmHotkeyPicker : DialogForm
     public FrmHotkeyPicker()
     {
         InitializeComponent();
+        TxtHotkey.MouseDown += HotkeyCapture_MouseDown;
+        TableLayout.MouseDown += HotkeyCapture_MouseDown;
+        LblHotkey.MouseDown += HotkeyCapture_MouseDown;
+        MouseDown += HotkeyCapture_MouseDown;
+    }
+
+    private void HotkeyCapture_MouseDown(object? sender, MouseEventArgs e)
+    {
+        if (e.Button == MouseButtons.Middle)
+        {
+            _inputKeys = ModifierKeys | Keys.MButton;
+            TxtHotkey.Text = new Hotkey(_inputKeys).ToString();
+            TxtHotkey.Focus();
+        }
     }
 
 

@@ -2066,28 +2066,27 @@ public partial class FrmMain : ThemedForm
         var imageNotFound = !File.Exists(Local.Images.GetFilePath(Local.CurrentIndex));
 
 
-        // toolbar menu
+        // View / Layout
         MnuContext.Items.Add(MenuUtils.Clone(MnuToggleToolbar));
+        MnuContext.Items.Add(MenuUtils.Clone(MnuToggleTabBar));
         MnuContext.Items.Add(MenuUtils.Clone(MnuToggleTopMost));
+        if (imageNotFound && !hasClipboardImage)
+        {
+            MnuContext.Items.Add(new ToolStripSeparator());
+            MnuContext.Items.Add(MenuUtils.Clone(MnuOpenFile));
+        }
 
 
-        // Get Edit App info
+        // File / Edit
         if (!imageNotFound)
         {
+            MnuContext.Items.Add(new ToolStripSeparator());
             if (!hasClipboardImage)
             {
-                MnuContext.Items.Add(new ToolStripSeparator());
                 MnuContext.Items.Add(MenuUtils.Clone(MnuLoadingOrders));
             }
 
-            if (!Local.IsImageError && !PicMain.CanImageAnimate)
-            {
-                MnuContext.Items.Add(MenuUtils.Clone(MnuViewChannels));
-            }
-
-            MnuContext.Items.Add(new ToolStripSeparator());
             MnuContext.Items.Add(MenuUtils.Clone(MnuOpenWith));
-
 
             // menu Edit
             UpdateEditAppInfoForMenu();
@@ -2095,51 +2094,43 @@ public partial class FrmMain : ThemedForm
         }
 
 
-        if ((!imageNotFound && !Local.IsImageError) || Local.ClipboardImage != null)
-        {
-            MnuContext.Items.Add(MenuUtils.Clone(MnuSetDesktopBackground));
-            MnuContext.Items.Add(MenuUtils.Clone(MnuSetLockScreen));
-        }
-
-
-        // Menu group: CLIPBOARD
-        #region Menu group: CLIPBOARD
-        MnuContext.Items.Add(new ToolStripSeparator());//------------
-
+        // Clipboard
+        MnuContext.Items.Add(new ToolStripSeparator());
         MnuContext.Items.Add(MenuUtils.Clone(MnuPasteImage));
-        MnuContext.Items.Add(MenuUtils.Clone(MnuCopyImageData));
-
-        if (!imageNotFound && Local.ClipboardImage == null)
+        if (!imageNotFound || hasClipboardImage)
+        {
+            MnuContext.Items.Add(MenuUtils.Clone(MnuCopyImageData));
+        }
+        if (!imageNotFound && !hasClipboardImage)
         {
             MnuContext.Items.Add(MenuUtils.Clone(MnuCopyFile));
             MnuContext.Items.Add(MenuUtils.Clone(MnuCutFile));
         }
 
-        if (!imageNotFound && Local.ClipboardImage == null)
-        {
-            MnuContext.Items.Add(MenuUtils.Clone(MnuClearClipboard));
-        }
-        #endregion
 
-
-        if (!imageNotFound && Local.ClipboardImage == null)
+        // File operations (keep Undo available even after deleting the last image in a folder)
+        if ((!imageNotFound && !hasClipboardImage) || HasUndoActions)
         {
-            MnuContext.Items.Add(new ToolStripSeparator());//------------
-            MnuContext.Items.Add(MenuUtils.Clone(MnuRename));
-            MnuContext.Items.Add(MenuUtils.Clone(MnuMoveToRecycleBin));
+            MnuContext.Items.Add(new ToolStripSeparator());
+            if (!imageNotFound && !hasClipboardImage)
+            {
+                MnuContext.Items.Add(MenuUtils.Clone(MnuRename));
+                MnuContext.Items.Add(MenuUtils.Clone(MnuMoveToRecycleBin));
+            }
             MnuContext.Items.Add(MenuUtils.Clone(MnuUndo));
+        }
 
-            MnuContext.Items.Add(new ToolStripSeparator());//------------
+        if (!imageNotFound && !hasClipboardImage)
+        {
+            MnuContext.Items.Add(new ToolStripSeparator());
             MnuContext.Items.Add(MenuUtils.Clone(MnuCopyPath));
             MnuContext.Items.Add(MenuUtils.Clone(MnuOpenLocation));
             MnuContext.Items.Add(MenuUtils.Clone(MnuImageProperties));
         }
 
-        // Exit menu
+        // App
         MnuContext.Items.Add(new ToolStripSeparator());
-        MnuContext.Items.Add(MenuUtils.Clone(MnuSavePhotoSession));
-        MnuContext.Items.Add(MenuUtils.Clone(MnuRestorePhotoSession));
-        MnuContext.Items.Add(new ToolStripSeparator());//------------
+        MnuContext.Items.Add(MenuUtils.Clone(MnuSettings));
         MnuContext.Items.Add(MenuUtils.Clone(MnuExit));
     }
 
