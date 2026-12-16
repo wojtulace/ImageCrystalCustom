@@ -52,15 +52,17 @@ export default class TabKeyboard {
       tr.dataset.search = `${item.label} ${item.id}`.toLowerCase();
 
       const tdName = document.createElement('td');
+      tdName.className = 'col-valign--center text-nowrap';
       tdName.textContent = item.label;
 
       const tdHotkeys = document.createElement('td');
+      tdHotkeys.className = 'col-valign--center';
       const ul = document.createElement('ul');
-      ul.className = 'hotkey-list';
+      ul.className = 'ig-list-horizontal';
       tdHotkeys.appendChild(ul);
 
       const tdActions = document.createElement('td');
-      tdActions.className = 'text-nowrap';
+      tdActions.className = 'col-valign--center text-nowrap';
       const btnReset = document.createElement('button');
       btnReset.type = 'button';
       btnReset.setAttribute('lang-text', '_._Reset');

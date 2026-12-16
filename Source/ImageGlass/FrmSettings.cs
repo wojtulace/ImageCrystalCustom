@@ -609,12 +609,12 @@ public partial class FrmSettings : WebForm
                 ? curList.Select(k => k.ToString()).ToArray()
                 : defaultKeys;
 
-            items.Add(new
+            items.Add(new Dictionary<string, object>
             {
-                id,
-                label,
-                hotkeys = currentKeys,
-                defaultHotkeys = defaultKeys,
+                ["id"] = id,
+                ["label"] = label,
+                ["hotkeys"] = currentKeys,
+                ["defaultHotkeys"] = defaultKeys,
             });
         }
 

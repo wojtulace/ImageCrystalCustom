@@ -1,4 +1,4 @@
-# ImageCrystal Custom `v9.9.1-custom.1` — Changelog (vs natywny ImageCrystal 9.9.1)
+# ImageCrystal Custom — Changelog (vs natywny ImageCrystal 9.9.1)
 
 Lekka, przenośna kompilacja **win-x64** (wymaga zainstalowanego środowiska **.NET 10 Desktop Runtime**, bez jego dołączania do paczki).
 

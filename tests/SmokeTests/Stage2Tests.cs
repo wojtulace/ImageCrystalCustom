@@ -38,6 +38,13 @@ internal static partial class SmokeTests
         Check(defaultHotkeys.ContainsKey(nameof(FrmMain.MnuScrollPositionMode)),
             "MnuScrollPositionMode is registered in configurable MenuHotkeys");
 
+        var buildItemsMethod = typeof(FrmSettings).GetMethod("BuildMenuHotkeyItems", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var serializedMenuHotkeys = BHelper.ToJson(buildItemsMethod.Invoke(null, null));
+        Check(serializedMenuHotkeys.Contains("\"id\":", StringComparison.Ordinal)
+            && serializedMenuHotkeys.Contains("\"label\":", StringComparison.Ordinal)
+            && serializedMenuHotkeys.Contains("MnuUndo", StringComparison.Ordinal),
+            "FrmSettings.BuildMenuHotkeyItems serializes id and label under BHelper.JsonOptions");
+
         var savedHotkeys = new Dictionary<string, List<Hotkey>>(Config.MenuHotkeys);
         try
         {
