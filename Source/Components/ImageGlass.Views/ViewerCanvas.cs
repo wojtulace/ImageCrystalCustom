@@ -2053,24 +2053,24 @@ public partial class ViewerCanvas : DXCanvas
 
         if (!hasHeading && !hasText) return;
 
-        var textMargin = 20;
+        var textMargin = 40;
         var textPaddingX = Padding.Horizontal;
         var textPaddingY = Padding.Vertical;
         var gap = hasHeading && hasText
-            ? textMargin
+            ? textMargin / 2
             : 0;
 
         var drawableArea = new RectangleF(
-            textPaddingX / 2,
-            textPaddingY / 2,
-            Math.Max(0, Width - textPaddingX),
-            Math.Max(0, Height - textPaddingY));
+            textPaddingX / 2 + textMargin,
+            textPaddingY / 2 + textMargin,
+            Math.Max(0, Width - textPaddingX - textMargin * 2),
+            Math.Max(0, Height - textPaddingY - textMargin * 2));
 
         var hTextSize = new SizeF();
         var tTextSize = new SizeF();
 
-        var headingFontSize = Font.Size * 1.5f;
-        var textFontSize = Font.Size * 1.1f;
+        var headingFontSize = Font.Size * 3.0f;
+        var textFontSize = Font.Size * 2.2f;
 
         // heading size
         if (hasHeading)
@@ -2091,30 +2091,39 @@ public partial class ViewerCanvas : DXCanvas
         {
             X = centerX - hTextSize.Width / 2,
             Y = centerY - ((hTextSize.Height + tTextSize.Height) / 2) - gap / 2,
-            Width = hTextSize.Width + textPaddingX - drawableArea.X * 2 + 1,
-            Height = hTextSize.Height + textPaddingY / 2 - drawableArea.Y,
+            Width = hTextSize.Width + 1,
+            Height = hTextSize.Height,
         };
 
         var tRegion = new RectangleF()
         {
             X = centerX - tTextSize.Width / 2,
             Y = centerY - ((hTextSize.Height + tTextSize.Height) / 2) + hTextSize.Height + gap / 2,
-            Width = tTextSize.Width + textPaddingX - drawableArea.X * 2 + 1,
-            Height = tTextSize.Height + textPaddingY / 2 - drawableArea.Y,
+            Width = tTextSize.Width + 1,
+            Height = tTextSize.Height,
         };
+
+        var boxPadX = textMargin * 1.4f;
+        var boxPadY = textMargin;
+        var contentLeft = hasHeading && hasText
+            ? Math.Min(tRegion.X, hRegion.X)
+            : (hasHeading ? hRegion.X : tRegion.X);
+        var contentTop = hasHeading ? hRegion.Y : tRegion.Y;
+        var contentWidth = Math.Max(tRegion.Width, hRegion.Width);
+        var contentHeight = tRegion.Height + hRegion.Height + gap;
 
         var bgRegion = new RectangleF()
         {
-            X = Math.Min(tRegion.X, hRegion.X) - textMargin / 2,
-            Y = Math.Min(tRegion.Y, hRegion.Y) - textMargin / 2,
-            Width = Math.Max(tRegion.Width, hRegion.Width) + textMargin,
-            Height = tRegion.Height + hRegion.Height + textMargin + gap,
+            X = contentLeft - boxPadX / 2,
+            Y = contentTop - boxPadY / 2,
+            Width = contentWidth + boxPadX,
+            Height = contentHeight + boxPadY,
         };
 
 
         // draw background
         var bgColor = ForeColor.InvertBlackOrWhite(200);
-        g.DrawRectangle(bgRegion, MessageBorderRadius, bgColor, bgColor);
+        g.DrawRectangle(bgRegion, MessageBorderRadius * 2f, bgColor, bgColor);
 
 
         // debug

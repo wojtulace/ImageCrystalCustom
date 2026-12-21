@@ -27,7 +27,7 @@ Lightweight portable **win-x64** build (framework-dependent — requires **.NET 
 
 ## 2. Zoom & Smart Lock Zoom
 - **Default startup zoom mode: `Scale to fit`** + new **Default zoom mode on startup** selector in **Settings → Viewer → Zooming**.
-- **Session/tab-scoped zoom switching**: changing zoom modes while browsing no longer overwrites the startup default in `igconfig.json`, and displays a centered in-app confirmation toast (*Scale to fit*, *Scale to fill*, *Lock zoom ratio*, etc.).
+- **Session/tab-scoped zoom switching**: changing zoom modes while browsing no longer overwrites the startup default in `igconfig.json`, and displays a centered in-app confirmation toast (*Scale to fit*, *Scale to fill*, *Lock zoom ratio*, etc.) at 50% duration; all centered in-app overlay alerts use 2× larger font and container sizing for crisp readability.
 - **Smart Lock Zoom** (toggleable in **Settings → Viewer → Zooming**, enabled by default):
   - Preserves **horizontal viewport occupancy / side margins** across images of any resolution instead of a fixed zoom percentage — activates immediately from the first loaded image even when starting directly in `LockZoom`.
   - Uncheck in Settings for classic fixed-percentage `LockZoom`.
