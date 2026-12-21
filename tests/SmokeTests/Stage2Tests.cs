@@ -182,6 +182,73 @@ internal static partial class SmokeTests
                 Check(File.Exists(imgA) && !File.Exists(imgRenamed)
                     && string.Equals(Local.Images.GetFilePath(0), imgA, StringComparison.OrdinalIgnoreCase),
                     "IG_Undo restores renamed file on disk and in the image list");
+
+                // Sibling directory wrap-around when both LoopBack and AutoSwitchSiblingDir are enabled
+                var siblingRoot = Path.Combine(dir, "siblings");
+                var sibA = Path.Combine(siblingRoot, "FolderA");
+                var sibHidden = Path.Combine(siblingRoot, "FolderB_Hidden");
+                var sibDot = Path.Combine(siblingRoot, ".dotFolder");
+                var sibEmpty = Path.Combine(siblingRoot, "FolderEmpty");
+                var sibC = Path.Combine(siblingRoot, "FolderC");
+                Directory.CreateDirectory(sibA);
+                Directory.CreateDirectory(sibHidden);
+                File.SetAttributes(sibHidden, FileAttributes.Directory | FileAttributes.Hidden);
+                Directory.CreateDirectory(sibDot);
+                Directory.CreateDirectory(sibEmpty);
+                Directory.CreateDirectory(sibC);
+                var sibAImg = Path.Combine(sibA, "a.png");
+                var sibHiddenImg = Path.Combine(sibHidden, "h.png");
+                var sibDotImg = Path.Combine(sibDot, "d.png");
+                var sibCImg = Path.Combine(sibC, "c.png");
+                File.Copy(imgA, sibAImg);
+                File.Copy(imgA, sibHiddenImg);
+                File.Copy(imgA, sibDotImg);
+                File.Copy(imgA, sibCImg);
+
+                var getSibling = typeof(FrmMain).GetMethod("GetSiblingDirectory", BindingFlags.Static | BindingFlags.NonPublic)!;
+                var isProtected = typeof(FrmMain).GetMethod("IsProtectedSiblingBoundary", BindingFlags.Static | BindingFlags.NonPublic)!;
+                var prevLoop = Config.EnableLoopBackNavigation;
+                try
+                {
+                    var desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+                    var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                    if (!string.IsNullOrEmpty(desktop) && !string.IsNullOrEmpty(profile))
+                    {
+                        Check((bool)isProtected.Invoke(null, [desktop, profile])!,
+                            "Sibling directory switching refuses to jump sideways out of Desktop / UserProfile roots");
+                    }
+
+                    Config.EnableLoopBackNavigation = false;
+                    Local.InitImageList([sibAImg]);
+                    Local.CurrentIndex = 0;
+                    var skippedHidden = (string?)getSibling.Invoke(null, [1]);
+                    Check(string.Equals(skippedHidden, sibC, StringComparison.OrdinalIgnoreCase),
+                        "GetSiblingDirectory skips Hidden sibling directories");
+                    Check(getSibling.Invoke(null, [-1]) == null,
+                        "GetSiblingDirectory skips dot-prefixed sibling directories");
+
+                    Local.InitImageList([sibCImg]);
+                    Local.CurrentIndex = 0;
+
+                    Config.EnableLoopBackNavigation = false;
+                    Check(getSibling.Invoke(null, [1]) == null,
+                        "GetSiblingDirectory stops at the last sibling folder when LoopBack is disabled");
+
+                    Config.EnableLoopBackNavigation = true;
+                    var wrappedNext = (string?)getSibling.Invoke(null, [1]);
+                    Check(string.Equals(wrappedNext, sibA, StringComparison.OrdinalIgnoreCase),
+                        "GetSiblingDirectory wraps from last sibling folder to first sibling folder when LoopBack is enabled");
+
+                    Local.InitImageList([sibAImg]);
+                    Local.CurrentIndex = 0;
+                    var wrappedPrev = (string?)getSibling.Invoke(null, [-1]);
+                    Check(string.Equals(wrappedPrev, sibC, StringComparison.OrdinalIgnoreCase),
+                        "GetSiblingDirectory wraps backward from first sibling folder to last sibling folder when LoopBack is enabled");
+                }
+                finally
+                {
+                    Config.EnableLoopBackNavigation = prevLoop;
+                }
             }
             finally
             {

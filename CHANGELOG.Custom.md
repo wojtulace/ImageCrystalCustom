@@ -55,6 +55,9 @@ Lightweight portable **win-x64** build (framework-dependent — requires **.NET 
   - Default bindings: `Ctrl+Z` (Undo), `Shift+T` (Tab bar), `Ctrl+Tab` (Next tab), `Ctrl+Shift+Tab` (Previous tab), `Ctrl+Shift+T` (Reopen closed tab), `Ctrl+W` (Close tab — closes window on last tab; `Esc` exits the window without colliding with `Ctrl+W`).
 - **Streamlined right-click context menu**:
   - Placed **Open file…** at the top, added **Settings** and **Tab bar**, kept **Undo** accessible even after deleting the last image in a folder, and moved rarely used clutter out of the context menu (still available in the main `≡` menu).
+- **Sibling directory group looping & safety guards**:
+  - When both **Loop back to the first image** and **Automatically switch to the next/previous sibling directory** are enabled, reaching the end of the last sibling folder wraps cleanly to the first sibling folder (`FolderA → FolderB → FolderC → FolderA`) and vice versa.
+  - Refuses to jump sideways across top-level Windows user-profile/shell folders (`Desktop`, `Downloads`, `Documents`, `Pictures`, `Music`, `Videos`, etc.) and skips hidden, dot, and system directories; auto-switch folder notification displays for 2× `InAppMessageDuration`.
 
 ---
 

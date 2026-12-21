@@ -498,6 +498,9 @@ public partial class FrmMain : ThemedForm
         var parentDir = Directory.GetParent(currentDir)?.FullName;
         if (string.IsNullOrEmpty(parentDir)) return null;
 
+        // Never jump sideways out of user-profile / special root folders (Desktop, Downloads, Music, Videos, Pictures, Documents)
+        if (IsProtectedSiblingBoundary(currentDir, parentDir)) return null;
+
         try
         {
             var siblingDirs = Directory.GetDirectories(parentDir)
@@ -512,7 +515,7 @@ public partial class FrmMain : ThemedForm
             var nextIndex = currentIndex + step;
             while (nextIndex >= 0 && nextIndex < siblingDirs.Count)
             {
-                if (DirectoryContainsImages(siblingDirs[nextIndex]))
+                if (!IsExcludedSiblingDirectory(siblingDirs[nextIndex]) && DirectoryContainsImages(siblingDirs[nextIndex]))
                     return siblingDirs[nextIndex];
                 nextIndex += step;
             }
@@ -524,7 +527,7 @@ public partial class FrmMain : ThemedForm
                 nextIndex = step > 0 ? 0 : siblingDirs.Count - 1;
                 while (nextIndex != currentIndex)
                 {
-                    if (DirectoryContainsImages(siblingDirs[nextIndex]))
+                    if (!IsExcludedSiblingDirectory(siblingDirs[nextIndex]) && DirectoryContainsImages(siblingDirs[nextIndex]))
                         return siblingDirs[nextIndex];
                     nextIndex += step;
                 }
@@ -534,6 +537,85 @@ public partial class FrmMain : ThemedForm
         catch (IOException) { }
 
         return null;
+    }
+
+    private static readonly HashSet<string> SystemRootFolderNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Windows",
+        "Program Files",
+        "Program Files (x86)",
+        "ProgramData",
+        "Recovery",
+        "PerfLogs",
+        "System Volume Information",
+        "$Recycle.Bin",
+    };
+
+    private static string NormalizeDirPath(string path)
+        => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+
+    private static bool IsProtectedSiblingBoundary(string currentDir, string parentDir)
+    {
+        try
+        {
+            var normCurrent = NormalizeDirPath(currentDir);
+            var normParent = NormalizeDirPath(parentDir);
+
+            // Block sideways jumps between top-level entries inside %USERPROFILE%
+            // (Desktop, Downloads, Documents, Music, Pictures, Videos, OneDrive, etc.)
+            var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (!string.IsNullOrEmpty(userProfile)
+                && string.Equals(normParent, NormalizeDirPath(userProfile), StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            // Also block jumping out of OneDrive-redirected or relocated Windows shell folders
+            Environment.SpecialFolder[] specialRoots =
+            [
+                Environment.SpecialFolder.Desktop,
+                Environment.SpecialFolder.DesktopDirectory,
+                Environment.SpecialFolder.MyDocuments,
+                Environment.SpecialFolder.MyPictures,
+                Environment.SpecialFolder.MyMusic,
+                Environment.SpecialFolder.MyVideos,
+                Environment.SpecialFolder.Favorites,
+            ];
+            foreach (var special in specialRoots)
+            {
+                var specialPath = Environment.GetFolderPath(special);
+                if (!string.IsNullOrEmpty(specialPath)
+                    && string.Equals(normCurrent, NormalizeDirPath(specialPath), StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+        }
+        catch { }
+
+        return false;
+    }
+
+    private static bool IsExcludedSiblingDirectory(string dirPath)
+    {
+        try
+        {
+            var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(dirPath));
+            if (string.IsNullOrEmpty(name) || name.StartsWith('.') || name.StartsWith('$'))
+                return true;
+
+            var attrs = File.GetAttributes(dirPath);
+            if (attrs.HasFlag(FileAttributes.Hidden) || attrs.HasFlag(FileAttributes.System))
+                return true;
+
+            var parent = Directory.GetParent(Path.TrimEndingDirectorySeparator(dirPath));
+            if (parent != null && parent.Parent == null && SystemRootFolderNames.Contains(name))
+                return true;
+        }
+        catch (UnauthorizedAccessException) { return true; }
+        catch (IOException) { return true; }
+
+        return false;
     }
 
 
@@ -1353,7 +1435,10 @@ public partial class FrmMain : ThemedForm
 
         if (_pendingSwitchDirMessage != null)
         {
-            PicMain.ShowMessage(_pendingSwitchDirMessage, Config.InAppMessageDuration);
+            var switchDurationMs = Config.InAppMessageDuration > 0
+                ? Config.InAppMessageDuration * 2
+                : 0;
+            PicMain.ShowMessage(_pendingSwitchDirMessage, switchDurationMs);
             _pendingSwitchDirMessage = null;
         }
 
