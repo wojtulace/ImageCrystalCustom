@@ -212,7 +212,8 @@ public partial class FrmMain : ThemedForm
 
             foreach (var child in mnu.DropDownItems.OfType<ToolStripMenuItem>())
             {
-                CheckMenuShortcut(child);
+                if (IsDisposed || Disposing) return true;
+                if (CheckMenuShortcut(child)) return true;
             }
 
             return false;
@@ -222,10 +223,12 @@ public partial class FrmMain : ThemedForm
         // register context menu shortcuts
         foreach (var item in MnuMain.Items.OfType<ToolStripMenuItem>())
         {
+            if (IsDisposed || Disposing) return;
             if (CheckMenuShortcut(item)) return;
         }
         #endregion // Menu Hotkey
 
+        if (IsDisposed || Disposing) return;
 
         // 3. check hotkey if it's from toolbar buttons
         #region Toolbar Hotkey
@@ -236,7 +239,7 @@ public partial class FrmMain : ThemedForm
             return btnHotkey != null;
         });
 
-        if (Toolbar.Items.ContainsKey(toolbarBtn?.Id))
+        if (toolbarBtn != null && Toolbar.Items.ContainsKey(toolbarBtn.Id))
         {
             Toolbar.Items[toolbarBtn.Id].PerformClick();
         }
@@ -505,12 +508,26 @@ public partial class FrmMain : ThemedForm
                 string.Equals(d, currentDir, StringComparison.OrdinalIgnoreCase));
             if (currentIndex < 0) return null;
 
-            var nextIndex = currentIndex + direction;
+            var step = direction >= 0 ? 1 : -1;
+            var nextIndex = currentIndex + step;
             while (nextIndex >= 0 && nextIndex < siblingDirs.Count)
             {
                 if (DirectoryContainsImages(siblingDirs[nextIndex]))
                     return siblingDirs[nextIndex];
-                nextIndex += direction;
+                nextIndex += step;
+            }
+
+            // When both Loop Back and Auto-Switch Sibling Directory are enabled,
+            // wrap around across the sibling directory group (A -> B -> C -> A, and A -> C).
+            if (Config.EnableLoopBackNavigation && siblingDirs.Count > 1)
+            {
+                nextIndex = step > 0 ? 0 : siblingDirs.Count - 1;
+                while (nextIndex != currentIndex)
+                {
+                    if (DirectoryContainsImages(siblingDirs[nextIndex]))
+                        return siblingDirs[nextIndex];
+                    nextIndex += step;
+                }
             }
         }
         catch (UnauthorizedAccessException) { }

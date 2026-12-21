@@ -505,7 +505,7 @@ public partial class FrmMain
     {
         if (_tabs.Count <= 1)
         {
-            Close();
+            IG_Exit();
             return;
         }
 
